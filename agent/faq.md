@@ -1,6 +1,8 @@
 # Informations générales du service client (base de connaissances de l'agent)
 
-Informations fictives, valables pour la démonstration. Elles ne contiennent volontairement aucun prix, aucune remise et aucun délai : ces sujets relèvent du conseiller.
+> Note pour le dépôt, à ne pas coller dans Aircall : entreprise et informations fictives, pour la démonstration. Le texte destiné à l'agent commence à la ligne suivante ; dans Aircall, il est ajouté comme « Content block » (texte brut, sans la mise en forme Markdown). Une mention « fictives » dans ce texte conduisait l'agent à ne pas utiliser ces informations.
+
+Informations générales du service client, que l'assistant virtuel peut communiquer à l'appelant. Elles ne contiennent aucun prix, aucune remise ni aucun délai : ces sujets relèvent du conseiller.
 
 ## Rappel par un conseiller
 
