@@ -1,0 +1,5 @@
+# Fins de ligne LF dans le dépôt
+* text=auto eol=lf
+*.png binary
+*.gif binary
+*.jpg binary

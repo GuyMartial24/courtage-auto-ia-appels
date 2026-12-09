@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Variables extraites par l'agent vocal Aircall en fin d'appel. Référence unique pour la configuration de l'agent (Pre- and postcall > Extraction variables), la normalisation dans n8n et l'évaluation.",
-    "version": "1.0"
+    "version": "1.1"
   },
   "variables": [
     {
@@ -17,13 +17,20 @@
     {
       "nom": "numero_dossier",
       "type": "texte",
-      "description": "Numéro de commande ou de dossier cité par l'appelant, recopié exactement. Vide s'il n'en a pas."
+      "description": "Numéro de commande, d'import ou de dossier cité par l'appelant, recopié exactement. Vide s'il n'en a pas."
     },
     {
       "nom": "motif",
       "type": "liste",
-      "valeurs": ["achat", "suivi_commande", "reclamation", "financement_reprise", "autre"],
-      "description": "Une seule valeur parmi : achat (prospect, renseignement ou devis sur un véhicule), suivi_commande (avancement, livraison, carte grise), reclamation (panne, véhicule non conforme, retard, frais contestés, insatisfaction), financement_reprise, autre."
+      "valeurs": [
+        "achat_import",
+        "suivi_dossier",
+        "reclamation",
+        "administratif",
+        "facturation_financement",
+        "autre"
+      ],
+      "description": "Une seule valeur parmi : achat_import (nouvelle demande d'achat ou d'import de véhicule, y compris la reprise de l'ancien véhicule), suivi_dossier (avancement d'une commande, d'un import ou d'une livraison), reclamation (panne, véhicule non conforme, retard, frais contestés, insatisfaction), administratif (carte grise, documents, certificat provisoire), facturation_financement (facture, paiement, financement), autre."
     },
     {
       "nom": "vehicule",
@@ -33,8 +40,12 @@
     {
       "nom": "urgence",
       "type": "liste",
-      "valeurs": ["haute", "moyenne", "basse"],
-      "description": "haute, moyenne ou basse. Haute si : véhicule immobilisé ou en panne, document provisoire qui expire, menace de recours (avocat, médiateur, DGCCRF, mise en demeure), menace d'avis public, ou demande explicite de parler à un humain. Basse pour une simple demande d'information. Sinon moyenne."
+      "valeurs": [
+        "haute",
+        "moyenne",
+        "basse"
+      ],
+      "description": "haute, moyenne ou basse. Haute si : véhicule immobilisé ou dangereux, document qui expire dans moins de 7 jours, menace juridique (avocat, plainte, médiateur, DGCCRF, mise en demeure), menace d'avis public, client très mécontent, ou demande explicite de parler à un humain. Basse pour une simple demande d'information sans enjeu immédiat. Sinon moyenne."
     },
     {
       "nom": "numero_rappel",
