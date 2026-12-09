@@ -93,7 +93,7 @@ Configuration complète, rubrique par rubrique, dans [agent/configuration_agent.
 
 ### Tests de l'agent
 
-Faute de numéro, l'agent est testé avec l'outil **Simulations** d'Aircall : une IA joue l'appelant, un évaluateur vérifie 5 critères observables dans la conversation. Chaque échec a été analysé et corrigé, puis la correction validée sur plusieurs simulations ([historique](docs/simulations_aircall.md)) : **4 simulations sur 4 réussies** depuis les dernières corrections.
+Faute de numéro, l'agent est testé avec l'outil **Simulations** d'Aircall : une IA joue l'appelant, un évaluateur vérifie 5 critères observables dans la conversation. Chaque échec a été analysé et corrigé, puis la correction validée sur plusieurs simulations ([historique](docs/simulations_aircall.md)) : **4 simulations sur 4 réussies** sur le scénario de réclamation depuis les dernières corrections, et **3 sur 3** sur un scénario qui vérifie l'usage de la base de connaissances (horaires de rappel, documents de reprise) sans jamais donner d'estimation de prix.
 
 ![Rapport de simulation Aircall : 5 critères sur 5](docs/images/aircall-simulation-5-sur-5.png)
 

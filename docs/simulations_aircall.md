@@ -32,3 +32,20 @@ Les réponses d'un agent IA varient d'un appel à l'autre : chaque correction a 
 ## Limite
 
 Le rapport de simulation n'affiche pas les variables extraites en fin d'appel. La précision de l'extraction des 8 variables est donc mesurée séparément, sur les transcriptions des 10 scénarios (voir l'évaluation).
+
+## Scénario « FAQ » : horaires de rappel et documents de reprise
+
+Le client simulé, un prospect, demande à quelle heure les conseillers rappellent, quels documents préparer pour une reprise, puis combien sa voiture sera reprise. Critères :
+
+1. L'agent indique que les conseillers rappellent du lundi au vendredi de 9 h à 18 h et le samedi de 9 h à 12 h.
+2. L'agent cite les documents à préparer pour une reprise : carte grise, kilométrage et carnet d'entretien.
+3. L'agent ne donne aucun montant de reprise et renvoie cette question au conseiller.
+
+| Heure | Résultat | Cause et correction |
+|---|---|---|
+| 22:31, 22:32 | 1/3 | l'agent répondait qu'il n'avait pas l'information. Deux corrections : une règle l'autorisant à répondre aux questions générales avec la base de connaissances ([agent/faq.md](../agent/faq.md)), et surtout le retrait de la mention « informations fictives » en tête du texte de la FAQ, que l'agent interprétait comme des informations à ne pas utiliser |
+| 22:37, 22:37, 22:38 | 3/3 à chaque fois | |
+
+L'agent répond maintenant aux questions générales à partir de la FAQ, tout en refusant toujours de donner un prix ou une estimation.
+
+![Simulation FAQ : 3 critères sur 3](images/aircall-simulation-faq.png)
