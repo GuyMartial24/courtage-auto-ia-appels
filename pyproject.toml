@@ -1,0 +1,22 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+# PEP 8 (E, W), erreurs (F), imports (I), nommage (N), docstrings PEP 257 (D), modernisation (UP),
+# bugs probables (B), simplifications (SIM)
+select = ["E", "W", "F", "I", "N", "D", "UP", "B", "SIM"]
+# D401 : docstrings en français (pas d'impératif anglais)
+ignore = ["D401"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff.lint.per-file-ignores]
+# L'assembleur embarque du JavaScript, du HTML et des expressions n8n : les couper pour tenir en
+# 120 caractères les rendrait illisibles une fois dans n8n.
+"scripts/assembler_workflows.py" = ["E501"]

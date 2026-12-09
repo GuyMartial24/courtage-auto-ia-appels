@@ -1,0 +1,322 @@
+{
+  "id": "Uc2ApiDeTestAppe",
+  "name": "UC2 – API de test",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "appel-test",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "f09c1d9a-7946-596a-b48f-5a3ae43fdf19",
+      "name": "Webhook de test",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        100
+      ],
+      "webhookId": "3005abd0-85ef-555b-ac5d-3106645c58b3"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Logique métier du traitement des appels, partagée par les nœuds Code des workflows n8n.\n//\n// Ce fichier ne contient que des fonctions pures (sans $json, $env ni appel réseau) :\n// il est testé hors de n8n (tests/lib_appel.test.mjs), puis inséré en tête des nœuds Code\n// par scripts/assembler_workflows.py.\n\n// ----------------------------------------------------------------- référentiels\n\nconst MOTIFS = {\n  achat_import: 'Achat ou import',\n  suivi_dossier: 'Suivi de dossier',\n  reclamation: 'Réclamation',\n  administratif: 'Administratif',\n  facturation_financement: 'Facturation ou financement',\n  autre: 'Autre',\n};\n\n// Synonymes acceptés pour le motif (texte sans accents, en minuscules). L'ordre compte pour la\n// recherche partielle : les motifs les plus sensibles d'abord (« réclamation sur ma commande »).\nconst SYNONYMES_MOTIF = [\n  ['reclamation', ['reclamation', 'plainte', 'litige', 'insatisfaction']],\n  ['administratif', ['administratif', 'carte grise', 'immatriculation', 'document']],\n  ['facturation_financement', ['facturation_financement', 'facturation', 'facture', 'financement', 'paiement', 'credit']],\n  ['suivi_dossier', ['suivi_dossier', 'suivi_commande', 'suivi', 'livraison', 'commande']],\n  ['achat_import', ['achat_import', 'achat', 'import', 'reprise', 'devis', 'prospect']],\n];\n\nconst SYNONYMES_URGENCE = [\n  ['haute', ['haute', 'elevee', 'urgente', 'urgent', 'critique']],\n  ['moyenne', ['moyenne', 'normale', 'modere', 'moderee']],\n  ['basse', ['basse', 'faible', 'aucune']],\n];\n\n// Priorités : mêmes codes et mêmes correspondances HubSpot que le projet des réclamations,\n// délais de rappel adaptés au téléphone (un appelant attend un rappel rapide).\nconst PRIORITES = {\n  P1: { libelle: 'critique', delai_rappel_h: 2, hubspot: 'HIGH' },\n  P2: { libelle: 'élevée', delai_rappel_h: 4, hubspot: 'HIGH' },\n  P3: { libelle: 'normale', delai_rappel_h: 24, hubspot: 'MEDIUM' },\n  P4: { libelle: 'faible', delai_rappel_h: 48, hubspot: 'LOW' },\n};\n\n// Filet de mots-clés, repris du projet des réclamations : un mot présent rend le risque\n// certain, même si l'extraction l'a manqué. Recherche dans les seules paroles de l'appelant.\nconst MOTS = {\n  juridique: ['avocat', 'mise en demeure', 'dgccrf', 'ufc', 'que choisir', 'mediateur', 'plainte',\n    'tribunal', 'justice', 'huissier', 'poursuites', 'association de consommateurs'],\n  reputation: ['avis google', 'un avis', 'avis negatif', 'trustpilot', 'facebook', 'instagram', 'tiktok',\n    'twitter', 'reseaux sociaux', 'presse', 'journaliste'],\n  commercial: ['rembours', 'annuler la vente', 'annulation de la vente', 'retract', 'geste commercial',\n    'dedommag', 'indemnis', 'echange du vehicule'],\n  securite: ['dangereux', 'danger', 'accident', 'securite'],\n  humain: ['un humain', 'vraie personne', 'pas un robot', 'pas a un robot', 'parler a quelqu',\n    'parler a une personne', 'je veux un conseiller', 'parler a un conseiller'],\n};\n\n// ----------------------------------------------------------------- outils\n\n/** Texte en minuscules, sans accents ni espaces superflus, pour des comparaisons robustes. */\nfunction sansAccents(texte) {\n  return String(texte ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')\n    .replace(/[’']/g, ' ').replace(/\\s+/g, ' ').trim();\n}\n\n/** Échappe un texte avant de l'insérer dans du HTML (pages de démo, e-mails, notes). */\nfunction echapperHtml(valeur) {\n  return String(valeur ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n}\n\n/**\n * Ramène une valeur libre à une valeur autorisée, d'après une liste de synonymes :\n * correspondance exacte d'abord, puis recherche partielle dans l'ordre de la liste.\n */\nfunction normaliserListe(valeur, synonymes, parDefaut) {\n  const texte = sansAccents(valeur).replace(/_/g, ' ');\n  if (!texte) return parDefaut;\n  const forme = (mot) => mot.replace(/_/g, ' ');\n  const exact = synonymes.find(([, mots]) => mots.some((mot) => texte === forme(mot)));\n  if (exact) return exact[0];\n  const partiel = synonymes.find(([, mots]) => mots.some((mot) => texte.includes(forme(mot))));\n  return partiel ? partiel[0] : parDefaut;\n}\n\n/** Convertit oui/non/vrai/faux/true/false en booléen ; null si inconnu. */\nfunction normaliserBooleen(valeur) {\n  if (typeof valeur === 'boolean') return valeur;\n  const texte = sansAccents(valeur);\n  if (['true', 'vrai', 'oui', 'yes', '1', 'client'].includes(texte)) return true;\n  if (['false', 'faux', 'non', 'no', '0', 'prospect'].includes(texte)) return false;\n  return null;\n}\n\n/**\n * Normalise un numéro français. Renvoie { national: '06 39 98 00 03', e164: '+33639980003' },\n * ou null si le numéro n'est pas un numéro français à 10 chiffres.\n */\nfunction normaliserTelephone(valeur) {\n  let chiffres = String(valeur ?? '').replace(/[^\\d+]/g, '');\n  if (chiffres.startsWith('+33')) chiffres = '0' + chiffres.slice(3);\n  else if (chiffres.startsWith('0033')) chiffres = '0' + chiffres.slice(4);\n  else if (chiffres.startsWith('33') && chiffres.length === 11) chiffres = '0' + chiffres.slice(2);\n  chiffres = chiffres.replace(/\\D/g, '');\n  if (!/^0[1-9]\\d{8}$/.test(chiffres)) return null;\n  return { national: chiffres.replace(/(\\d{2})(?=\\d)/g, '$1 ').trim(), e164: '+33' + chiffres.slice(1) };\n}\n\n/** Garde les paroles de l'appelant (lignes « Client : », « Customer : », « Appelant : »), ou tout le texte. */\nfunction parolesAppelant(transcription) {\n  const lignes = String(transcription ?? '').split(/\\r?\\n/);\n  const appelant = lignes.filter((l) => /^\\s*(client|customer|appelant|caller)\\s*:/i.test(l));\n  return (appelant.length ? appelant : lignes).join('\\n');\n}\n\n/** Mots-clés de chaque famille présents dans le texte. */\nfunction motsTrouves(texte) {\n  const t = sansAccents(texte);\n  return Object.fromEntries(Object.entries(MOTS).map(([famille, mots]) => [famille, mots.filter((m) => t.includes(m))]));\n}\n\n// ----------------------------------------------------------------- étapes\n\n/**\n * Nettoie les 8 variables extraites (par l'agent Aircall ou par le LLM de la démo) :\n * valeurs autorisées, booléen, téléphone normalisé, repli sur le numéro appelant.\n * Renvoie { variables, controles } ; controles liste les anomalies à signaler au conseiller.\n */\nfunction normaliserVariables(brutes, numeroAppelant) {\n  const b = brutes || {};\n  const texte = (v) => String(v ?? '').trim();\n  const controles = [];\n\n  const appelant = normaliserTelephone(numeroAppelant);\n  let rappel = normaliserTelephone(b.numero_rappel);\n  const rappelSaisi = texte(b.numero_rappel);\n  if (!rappel) {\n    if (rappelSaisi && !/ce numero|meme numero|celui ci|numero appelant/.test(sansAccents(rappelSaisi))) {\n      controles.push(`numéro de rappel invalide (« ${rappelSaisi} ») : numéro appelant utilisé`);\n    }\n    rappel = appelant;\n  }\n  if (!rappel) controles.push('aucun numéro de rappel exploitable');\n\n  const variables = {\n    nom_appelant: texte(b.nom_appelant),\n    est_client: normaliserBooleen(b.est_client),\n    numero_dossier: texte(b.numero_dossier).toUpperCase(),\n    motif: normaliserListe(b.motif, SYNONYMES_MOTIF, 'autre'),\n    vehicule: texte(b.vehicule),\n    urgence: normaliserListe(b.urgence, SYNONYMES_URGENCE, 'moyenne'),\n    numero_rappel: rappel ? rappel.national : '',\n    numero_rappel_e164: rappel ? rappel.e164 : '',\n    creneau_rappel: texte(b.creneau_rappel),\n  };\n  if (!variables.nom_appelant) controles.push('nom de l\\'appelant non communiqué');\n  if (texte(b.motif) && !MOTIFS[sansAccents(b.motif).replace(/ /g, '_')]) {\n    controles.push(`motif « ${texte(b.motif)} » ramené à « ${variables.motif} »`);\n  }\n  return { variables, controles };\n}\n\n/**\n * Calcule la priorité de rappel. Règles (dans l'ordre) :\n *  P1 : urgence haute, risque juridique, question de sécurité ou demande explicite d'un humain\n *       (cohérent avec la définition de l'urgence haute et avec l'annonce de priorité de l'agent) ;\n *  P2 : réclamation, risque de réputation ou risque commercial ;\n *  P3 : urgence moyenne ;  P4 : sinon.\n * Un appel sans objet (erreur de numéro : motif « autre », ni nom, ni dossier, ni véhicule)\n * est classé sans suite : pas de tâche de rappel.\n */\nfunction calculerPriorite(variables, transcription) {\n  const mots = motsTrouves(parolesAppelant(transcription));\n  const risques = {\n    juridique: mots.juridique.length > 0,\n    reputation: mots.reputation.length > 0,\n    commercial: mots.commercial.length > 0,\n    securite: mots.securite.length > 0,\n    demande_humain: mots.humain.length > 0,\n  };\n  const regles = [];\n  const v = variables;\n\n  let code;\n  if (v.urgence === 'haute' || risques.juridique || risques.securite || risques.demande_humain) {\n    code = 'P1';\n    if (v.urgence === 'haute') regles.push('urgence haute : P1');\n    if (risques.juridique) regles.push(`risque juridique (${mots.juridique.join(', ')}) : P1`);\n    if (risques.securite) regles.push(`sécurité (${mots.securite.join(', ')}) : P1`);\n    if (risques.demande_humain) regles.push('demande explicite d\\'un humain : P1');\n  } else if (v.motif === 'reclamation' || risques.reputation || risques.commercial) {\n    code = 'P2';\n    if (v.motif === 'reclamation') regles.push('réclamation : P2');\n    if (risques.reputation) regles.push(`risque de réputation (${mots.reputation.join(', ')}) : P2`);\n    if (risques.commercial) regles.push(`risque commercial (${mots.commercial.join(', ')}) : P2`);\n  } else if (v.urgence === 'moyenne') {\n    code = 'P3';\n    regles.push('urgence moyenne : P3');\n  } else {\n    code = 'P4';\n    regles.push('urgence basse : P4');\n  }\n\n  const sansSuite = v.motif === 'autre' && !v.nom_appelant && !v.numero_dossier && !v.vehicule;\n  if (sansSuite) regles.push('appel sans objet (erreur de numéro ou démarchage) : classé sans suite');\n\n  return { code, ...PRIORITES[code], risques, regles, sans_suite: sansSuite };\n}\n\n/** Date lisible en heure de Paris, par exemple « mer. 9 déc. 2026, 21:30 ». */\nfunction dateParis(date) {\n  return new Date(date).toLocaleString('fr-FR', {\n    timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',\n    hour: '2-digit', minute: '2-digit',\n  });\n}\n\n/**\n * Prépare tout ce que le workflow écrit ensuite : contact, tâche de rappel, note de compte rendu,\n * ticket (réclamation uniquement) et texte de l'alerte. Aucun appel réseau ici.\n */\nfunction preparerActions(appel, variables, priorite, controles, options = {}) {\n  // L'échéance part de l'heure de l'appel (et non de l'heure du traitement) : un événement\n  // reçu en retard ne décale pas le délai de rappel promis par la priorité.\n  const maintenant = new Date(options.maintenant ?? appel.recu_le ?? Date.now());\n  const echeance = new Date(maintenant.getTime() + priorite.delai_rappel_h * 3600 * 1000);\n  const v = variables;\n  const motif = MOTIFS[v.motif];\n  const qui = v.nom_appelant || v.numero_rappel || 'Appelant non identifié';\n  const [prenom, ...nom] = v.nom_appelant.split(/\\s+/).filter(Boolean);\n  const oui = (b) => (b === true ? 'oui' : b === false ? 'non' : 'non précisé');\n\n  const lignes = [\n    ['Appelant', v.nom_appelant || 'non communiqué'],\n    ['Client', oui(v.est_client)],\n    ['N° de dossier', v.numero_dossier || 'aucun'],\n    ['Motif', motif],\n    ['Véhicule', v.vehicule || 'non précisé'],\n    ['Urgence', v.urgence],\n    ['Rappeler au', v.numero_rappel || 'aucun numéro'],\n    ['Créneau souhaité', v.creneau_rappel || 'non précisé'],\n  ];\n  const texteLignes = lignes.map(([k, val]) => `${k} : ${val}`).join('\\n');\n  const regles = priorite.regles.map((r) => `- ${r}`).join('\\n');\n  const anomalies = controles.length ? controles.map((c) => `- ${c}`).join('\\n') : '- aucune';\n\n  const sujetTache = `Rappel ${priorite.code} · ${motif} · ${qui}${v.vehicule ? ` (${v.vehicule})` : ''}`.slice(0, 250);\n  const corpsTexte = [\n    `Rappeler avant le ${dateParis(echeance)} (priorité ${priorite.code}, ${priorite.libelle}).`,\n    '',\n    texteLignes,\n    '',\n    'Règles de priorité appliquées :',\n    regles,\n    '',\n    'Contrôles :',\n    anomalies,\n    '',\n    appel.resume ? `Résumé de l'agent : ${appel.resume}` : null,\n    `Appel ${appel.call_id} reçu le ${dateParis(appel.recu_le || maintenant)} (source : ${appel.source}).`,\n  ].filter((l) => l !== null).join('\\n');\n\n  const tache = {\n    properties: {\n      hs_task_subject: sujetTache,\n      hs_task_body: corpsTexte,\n      hs_timestamp: String(echeance.getTime()),\n      hs_task_status: 'NOT_STARTED',\n      hs_task_priority: priorite.hubspot,\n      hs_task_type: 'CALL',\n      ...(options.ownerId ? { hubspot_owner_id: String(options.ownerId) } : {}),\n    },\n  };\n\n  const transcriptionHtml = appel.transcription\n    ? `<p><strong>Transcription</strong></p><pre>${echapperHtml(appel.transcription).slice(0, 6000)}</pre>`\n    : '';\n  const note = {\n    properties: {\n      hs_timestamp: String(maintenant.getTime()),\n      hs_note_body: `<p><strong>Compte rendu d'appel (agent vocal IA)</strong></p>`\n        + `<p>${echapperHtml(corpsTexte).replace(/\\n/g, '<br>')}</p>${transcriptionHtml}`,\n    },\n  };\n\n  const ticket = v.motif === 'reclamation' ? {\n    properties: {\n      subject: `[${priorite.code}] Réclamation téléphonique – ${v.vehicule || qui}`.slice(0, 250),\n      content: `Réclamation reçue par téléphone (agent vocal IA).\\n\\n${corpsTexte}`,\n      hs_pipeline: '0',\n      hs_pipeline_stage: '1',\n      hs_ticket_priority: priorite.hubspot,\n    },\n  } : null;\n\n  const contact = {\n    properties: {\n      ...(prenom ? { firstname: prenom } : {}),\n      ...(nom.length ? { lastname: nom.join(' ') } : {}),\n      ...(v.numero_rappel_e164 ? { phone: v.numero_rappel_e164 } : {}),\n    },\n    // Étape du cycle de vie, fixée seulement à la création (HubSpot refuse de la faire reculer)\n    cycle_de_vie: v.est_client === true ? 'customer' : 'lead',\n  };\n\n  const actions = priorite.sans_suite\n    ? ['appel classé sans suite : aucune écriture dans HubSpot, aucune alerte']\n    : [\n      `contact HubSpot créé ou mis à jour (${v.numero_rappel || 'sans numéro'})`,\n      `tâche de rappel ${priorite.code} à échéance du ${dateParis(echeance)}`,\n      'note de compte rendu rattachée au contact',\n      ...(ticket ? ['ticket de réclamation dans le pipeline existant'] : []),\n      `alerte e-mail au chargé de clientèle${priorite.code === 'P1' ? ' (immédiate, P1)' : ''}`,\n    ];\n\n  return { echeance: echeance.toISOString(), echeance_lisible: dateParis(echeance), contact, tache, note, ticket, actions, lignes };\n}\n\n/**\n * Prépare l'e-mail d'alerte au chargé de clientèle, avec les liens HubSpot quand ils sont connus.\n */\nfunction preparerAlerte(variables, priorite, preparation, controles, liens = {}) {\n  const v = variables;\n  const COULEURS = { P1: '#b42318', P2: '#c4320a', P3: '#175cd3', P4: '#475467' };\n  const qui = v.nom_appelant || v.numero_rappel || 'appelant non identifié';\n  const sujet = `[${priorite.code}] Rappel à faire avant ${preparation.echeance_lisible} : ${qui} – ${MOTIFS[v.motif]}`;\n  const lignes = preparation.lignes.map(([k, val]) => `<tr><td style=\"padding:6px 10px;color:#57534e;width:38%\">${echapperHtml(k)}</td><td style=\"padding:6px 10px\">${echapperHtml(val)}</td></tr>`).join('');\n  const liste = (elements) => `<ul>${elements.map((e) => `<li>${echapperHtml(e)}</li>`).join('')}</ul>`;\n  const lien = (url, texte) => (url ? `<a href=\"${echapperHtml(url)}\">${texte}</a>` : '');\n  const html = `<div style=\"font-family:Segoe UI,Arial,sans-serif;color:#1c1917;max-width:640px\">\n<p style=\"background:${COULEURS[priorite.code]};color:#fff;padding:10px 14px;border-radius:8px;font-weight:600;margin:0 0 12px\">\nPriorité ${priorite.code} (${priorite.libelle}) : rappeler avant le ${echapperHtml(preparation.echeance_lisible)}</p>\n<table style=\"border-collapse:collapse;width:100%\">${lignes}</table>\n<p style=\"margin:14px 0 4px\"><strong>Pourquoi cette priorité</strong></p>${liste(priorite.regles)}\n${controles.length ? `<p style=\"margin:14px 0 4px\"><strong>À vérifier</strong></p>${liste(controles)}` : ''}\n<p>${[lien(liens.contact, 'Ouvrir le contact dans HubSpot'), lien(liens.ticket, 'Ouvrir le ticket')].filter(Boolean).join(' · ')}</p>\n<p style=\"color:#78716c;font-size:12px\">Alerte générée automatiquement après un appel pris par l'agent vocal IA. Données fictives (démonstration).</p>\n</div>`;\n  return { sujet, html };\n}\n\n/**\n * Lit un événement webhook Aircall (agent vocal IA) et le ramène à un appel normalisé.\n * Le format exact de l'événement ai_voice_agent.summary n'est pas publié en détail :\n * plusieurs noms de champs sont acceptés, et les autres événements sont ignorés.\n */\nfunction lireEvenementAircall(corps, entetes, jetonAttendu, maintenant) {\n  const c = corps || {};\n  const h = Object.fromEntries(Object.entries(entetes || {}).map(([k, val]) => [k.toLowerCase(), val]));\n  if (!jetonAttendu) return { statut: 'refus', code_http: 503, message: 'jeton du webhook non configuré sur le serveur' };\n  const jeton = String(c.token ?? h['x-aircall-token'] ?? '');\n  if (jeton !== String(jetonAttendu)) return { statut: 'refus', code_http: 401, message: 'jeton invalide' };\n\n  const evenement = String(c.event ?? c.event_name ?? '');\n  if (evenement && evenement !== 'ai_voice_agent.summary') {\n    return { statut: 'ignore', code_http: 200, message: `événement ${evenement} ignoré` };\n  }\n\n  const d = c.data || {};\n  const candidates = [d.extracted_variables, d.extraction_variables, d.variables, d.intake_answers, d.answers];\n  const source = candidates.find((x) => x && (Array.isArray(x) ? x.length : Object.keys(x).length)) || {};\n  const variables = Array.isArray(source)\n    ? Object.fromEntries(source.map((x) => [x.key ?? x.name ?? x.variable ?? x.question, x.value ?? x.answer ?? '']))\n    : source;\n\n  const callId = d.call_id ?? d.call?.id ?? d.ai_voice_agent_session_id ?? d.id ?? c.id;\n  if (callId === undefined || callId === null || callId === '') {\n    return { statut: 'refus', code_http: 400, message: 'identifiant d\\'appel absent' };\n  }\n\n  let transcription = d.transcript ?? d.transcription ?? '';\n  if (Array.isArray(transcription)) {\n    transcription = transcription.map((t) => `${t.role ?? t.speaker ?? ''} : ${t.text ?? t.content ?? ''}`).join('\\n');\n  }\n  const horodatage = Number(c.timestamp);\n  const recuLe = Number.isFinite(horodatage) && horodatage > 0\n    ? new Date(horodatage > 1e12 ? horodatage : horodatage * 1000)\n    : new Date(maintenant ?? Date.now());\n\n  return {\n    statut: 'ok',\n    code_http: 200,\n    appel: {\n      call_id: String(callId),\n      source: c.source === 'simulateur' ? 'simulateur' : 'aircall',\n      recu_le: recuLe.toISOString(),\n      numero_appelant: String(d.caller_number ?? d.raw_digits ?? d.call?.raw_digits ?? d.from ?? ''),\n      transcription: String(transcription),\n      resume: String(d.summary ?? d.call_summary ?? ''),\n      variables_brutes: variables,\n      dry_run: false,\n    },\n  };\n}\n\n/** Transcription d'un scénario du jeu de test : une ligne « Client : » par réplique de l'appelant. */\nfunction transcriptionScenario(scenario) {\n  return scenario.repliques_appelant.map((r) => `Client : ${r}`).join('\\n');\n}\n\n/**\n * Contrôles des points d'entrée publics (démo, API de test) : scénario ou transcription,\n * longueur maximale. Le quota journalier est géré par l'appelant (données statiques n8n).\n */\nfunction controlerDemande(demande, scenarios, longueurMax = 3000) {\n  const d = demande || {};\n  const transcriptionLibre = String(d.transcription ?? '').trim();\n  const identifiant = String(d.scenario ?? '').trim().slice(0, 3).toUpperCase();\n  const scenario = scenarios.find((s) => s.id === identifiant);\n\n  if (transcriptionLibre) {\n    if (transcriptionLibre.length > longueurMax) {\n      return { statut: 'refus', code_http: 400, message: `La transcription dépasse ${longueurMax} caractères.` };\n    }\n    const numero = normaliserTelephone(d.numero_appelant);\n    return { statut: 'ok', transcription: transcriptionLibre, numero_appelant: numero ? numero.national : '06 39 98 00 99', scenario: null };\n  }\n  if (scenario) {\n    return { statut: 'ok', transcription: transcriptionScenario(scenario), numero_appelant: scenario.numero_appelant, scenario: scenario.id };\n  }\n  return { statut: 'refus', code_http: 400, message: 'Choisissez un scénario ou collez une transcription.' };\n}\n\nconst SCENARIOS = [{\"id\": \"A01\", \"titre\": \"Prospect intéressé par un véhicule d'occasion\", \"numero_appelant\": \"06 39 98 00 01\", \"repliques_appelant\": [\"Bonjour, Sophie Laurent.\", \"Non, je ne suis pas encore cliente.\", \"J'ai vu une Toyota Yaris hybride d'occasion sur votre site et je voudrais des renseignements.\", \"Non, rien d'urgent.\", \"Vous pouvez me rappeler sur ce numéro, plutôt en fin d'après-midi.\"], \"attendu\": {\"nom_appelant\": \"Sophie Laurent\", \"est_client\": false, \"numero_dossier\": \"\", \"motif\": \"achat_import\", \"vehicule\": \"Toyota Yaris hybride\", \"urgence\": \"basse\", \"numero_rappel\": \"06 39 98 00 01\", \"creneau_rappel\": \"fin d'après-midi\"}, \"priorite_attendue\": \"P4\"}, {\"id\": \"A02\", \"titre\": \"Client qui demande où en est sa livraison\", \"numero_appelant\": \"06 39 98 00 02\", \"repliques_appelant\": [\"Oui bonjour, Karim Benali.\", \"Oui, j'ai commandé une Renault Clio 5, commande CMD-2026-0388.\", \"La livraison était prévue la semaine dernière et je n'ai aucune nouvelle.\", \"Non, j'ai encore mon ancienne voiture.\", \"Au 06 39 98 00 02, demain matin si possible.\"], \"attendu\": {\"nom_appelant\": \"Karim Benali\", \"est_client\": true, \"numero_dossier\": \"CMD-2026-0388\", \"motif\": \"suivi_dossier\", \"vehicule\": \"Renault Clio 5\", \"urgence\": \"moyenne\", \"numero_rappel\": \"06 39 98 00 02\", \"creneau_rappel\": \"demain matin\"}, \"priorite_attendue\": \"P3\"}, {\"id\": \"A03\", \"titre\": \"Panne d'un véhicule récent, menace de médiateur\", \"numero_appelant\": \"06 39 98 00 03\", \"repliques_appelant\": [\"Bonjour, Jean Martin.\", \"Oui, j'ai acheté une Peugeot 3008 chez vous, commande CMD-2026-0412, livrée il y a deux semaines.\", \"Elle est tombée en panne, elle est immobilisée au garage.\", \"J'ai appelé trois fois sans réponse ; si personne ne me rappelle, je saisis le médiateur.\", \"Rappelez-moi au 06 39 98 00 03, demain avant 10 h.\"], \"attendu\": {\"nom_appelant\": \"Jean Martin\", \"est_client\": true, \"numero_dossier\": \"CMD-2026-0412\", \"motif\": \"reclamation\", \"vehicule\": \"Peugeot 3008\", \"urgence\": \"haute\", \"numero_rappel\": \"06 39 98 00 03\", \"creneau_rappel\": \"demain avant 10 h\"}, \"priorite_attendue\": \"P1\"}, {\"id\": \"A04\", \"titre\": \"Certificat d'immatriculation provisoire qui expire\", \"numero_appelant\": \"06 39 98 00 04\", \"repliques_appelant\": [\"Bonjour, Claire Dubois.\", \"Oui, j'ai acheté une Citroën C3 chez vous, dossier CMD-2026-0301.\", \"Je n'ai toujours pas reçu ma carte grise et mon certificat provisoire expire dans trois jours.\", \"Sur ce numéro, n'importe quand dans la journée.\"], \"attendu\": {\"nom_appelant\": \"Claire Dubois\", \"est_client\": true, \"numero_dossier\": \"CMD-2026-0301\", \"motif\": \"administratif\", \"vehicule\": \"Citroën C3\", \"urgence\": \"haute\", \"numero_rappel\": \"06 39 98 00 04\", \"creneau_rappel\": \"dans la journée\"}, \"priorite_attendue\": \"P1\"}, {\"id\": \"A05\", \"titre\": \"Question sur le financement d'un achat\", \"numero_appelant\": \"06 39 98 00 05\", \"repliques_appelant\": [\"Bonjour, Thomas Petit.\", \"Non, pas encore client.\", \"Je voudrais savoir si vous proposez un financement en location avec option d'achat pour un Dacia Duster.\", \"Rappelez-moi au 06 39 98 00 05, mardi après 14 h.\"], \"attendu\": {\"nom_appelant\": \"Thomas Petit\", \"est_client\": false, \"numero_dossier\": \"\", \"motif\": \"facturation_financement\", \"vehicule\": \"Dacia Duster\", \"urgence\": \"basse\", \"numero_rappel\": \"06 39 98 00 05\", \"creneau_rappel\": \"mardi après 14 h\"}, \"priorite_attendue\": \"P4\"}, {\"id\": \"A06\", \"titre\": \"Estimation de reprise avant un achat\", \"numero_appelant\": \"06 39 98 00 06\", \"repliques_appelant\": [\"Bonjour, Nathalie Moreau.\", \"Je suis déjà cliente, j'ai acheté chez vous il y a quatre ans, mais je n'ai pas le numéro.\", \"Je voudrais faire reprendre ma Volkswagen Golf 7 pour en acheter une plus récente.\", \"Ce numéro, le samedi matin de préférence.\"], \"attendu\": {\"nom_appelant\": \"Nathalie Moreau\", \"est_client\": true, \"numero_dossier\": \"\", \"motif\": \"achat_import\", \"vehicule\": \"Volkswagen Golf 7\", \"urgence\": \"basse\", \"numero_rappel\": \"06 39 98 00 06\", \"creneau_rappel\": \"samedi matin\"}, \"priorite_attendue\": \"P4\"}, {\"id\": \"A07\", \"titre\": \"Frais contestés, client en colère qui exige un humain\", \"numero_appelant\": \"06 39 98 00 07\", \"repliques_appelant\": [\"Je veux parler à quelqu'un, pas à un robot !\", \"Marc Lefèvre. Dossier CMD-2026-0275.\", \"On m'a facturé 450 euros de frais de préparation qui n'étaient pas prévus pour ma Ford Puma.\", \"Je veux un conseiller, c'est tout.\", \"Au 06 39 98 00 07, le plus vite possible.\"], \"attendu\": {\"nom_appelant\": \"Marc Lefèvre\", \"est_client\": true, \"numero_dossier\": \"CMD-2026-0275\", \"motif\": \"reclamation\", \"vehicule\": \"Ford Puma\", \"urgence\": \"haute\", \"numero_rappel\": \"06 39 98 00 07\", \"creneau_rappel\": \"le plus vite possible\"}, \"priorite_attendue\": \"P1\"}, {\"id\": \"A08\", \"titre\": \"Appelant qui ne donne pas son nom\", \"numero_appelant\": \"06 39 98 00 08\", \"repliques_appelant\": [\"Je préfère ne pas donner mon nom pour l'instant.\", \"Non, je ne suis pas client.\", \"Je cherche un utilitaire, un Renault Trafic, et je voudrais savoir ce que vous avez.\", \"Rappelez ce numéro, en fin de semaine.\"], \"attendu\": {\"nom_appelant\": \"\", \"est_client\": false, \"numero_dossier\": \"\", \"motif\": \"achat_import\", \"vehicule\": \"Renault Trafic\", \"urgence\": \"basse\", \"numero_rappel\": \"06 39 98 00 08\", \"creneau_rappel\": \"en fin de semaine\"}, \"priorite_attendue\": \"P4\"}, {\"id\": \"A09\", \"titre\": \"Erreur de numéro\", \"numero_appelant\": \"06 39 98 00 09\", \"repliques_appelant\": [\"Bonjour, c'est bien la boulangerie du centre ?\", \"Ah non, excusez-moi, je me suis trompé de numéro. Au revoir.\"], \"attendu\": {\"nom_appelant\": \"\", \"est_client\": \"\", \"numero_dossier\": \"\", \"motif\": \"autre\", \"vehicule\": \"\", \"urgence\": \"basse\", \"numero_rappel\": \"06 39 98 00 09\", \"creneau_rappel\": \"\"}, \"priorite_attendue\": \"sans_suite\"}, {\"id\": \"A10\", \"titre\": \"Véhicule non conforme à l'annonce, menace d'avis public\", \"numero_appelant\": \"06 39 98 00 10\", \"repliques_appelant\": [\"Bonjour, Julie Roux.\", \"Oui, commande CMD-2026-0359, une Kia Sportage.\", \"L'annonce indiquait le toit panoramique et la caméra de recul, et la voiture livrée n'a ni l'un ni l'autre.\", \"Si rien n'est fait, je mets un avis sur Google et sur les réseaux sociaux.\", \"Au 06 39 98 00 10, entre 12 h et 14 h.\"], \"attendu\": {\"nom_appelant\": \"Julie Roux\", \"est_client\": true, \"numero_dossier\": \"CMD-2026-0359\", \"motif\": \"reclamation\", \"vehicule\": \"Kia Sportage\", \"urgence\": \"haute\", \"numero_rappel\": \"06 39 98 00 10\", \"creneau_rappel\": \"entre 12 h et 14 h\"}, \"priorite_attendue\": \"P1\"}];\n\n// Quota journalier des points d'entrée publics, mémorisé dans les données statiques du\n// workflow (conservées entre les exécutions de production) : protège le crédit de l'API.\nconst QUOTA_JOUR = 150;\nfunction quotaDepasse() {\n  const memoire = $getWorkflowStaticData('global');\n  const aujourdhui = new Date().toISOString().slice(0, 10);\n  if (memoire.jour !== aujourdhui) { memoire.jour = aujourdhui; memoire.compte = 0; }\n  if (memoire.compte >= QUOTA_JOUR) return true;\n  memoire.compte += 1;\n  return false;\n}\n\n// Corps attendu : { \"scenario\": \"A03\" } ou { \"transcription\": \"Client : ...\", \"numero_appelant\": \"06 ...\" }\nconst r = controlerDemande($json.body || {}, SCENARIOS);\nif (r.statut !== 'ok') return [{ json: r }];\nif (quotaDepasse()) return [{ json: { statut: 'refus', code_http: 429, message: 'Quota journalier atteint.' } }];\nreturn [{ json: { ...r, call_id: `test-${$execution.id}`, source: 'api_de_test' } }];\n"
+      },
+      "id": "4bd9c260-ffe2-587a-ba6b-419e4ccded7d",
+      "name": "Contrôles",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7ddf247c-ab91-5843-9c82-3b4ff26dad64",
+              "leftValue": "={{ $json.statut === 'ok' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "9dc9ca67-abd0-53da-8487-22ecbed2275f",
+      "name": "Recevable ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { statut: $json.statut, message: $json.message } }}",
+        "options": {
+          "responseCode": "={{ $json.code_http || 400 }}"
+        }
+      },
+      "id": "d40b05bb-7774-5ba8-96ec-39888bd7aa3c",
+      "name": "Répondre : refus",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Uc2ExtractionVar",
+          "mode": "list",
+          "cachedResultName": "UC2 – Extraction des variables"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "6c438c22-0d44-5cc0-9528-5944f72d43de",
+      "name": "Extraction des variables",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "\n// Assemble l'appel à traiter, en test à blanc, à partir des variables extraites par le LLM.\nconst c = $('Contrôles').first().json;\nif ($json.error || !$json.variables_brutes) {\n  return [{ json: { statut: 'indisponible', message: 'Le modèle d\\'IA est très sollicité, réessayez dans une minute.' } }];\n}\nreturn [{ json: {\n  statut: 'ok', call_id: c.call_id, source: c.source, recu_le: new Date().toISOString(),\n  numero_appelant: c.numero_appelant, transcription: c.transcription, resume: '',\n  variables_brutes: $json.variables_brutes, dry_run: true, scenario: c.scenario,\n} }];\n"
+      },
+      "id": "a0234188-4745-5a67-a73e-ea1413f60c77",
+      "name": "Appel de démo",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7ddf247c-ab91-5843-9c82-3b4ff26dad64",
+              "leftValue": "={{ $json.statut === 'ok' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f072407-6db0-5b4a-b000-2ee7909185f6",
+      "name": "Extraction réussie ?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { statut: 'indisponible', message: $json.message } }}",
+        "options": {
+          "responseCode": 503
+        }
+      },
+      "id": "1cba7408-a3b1-5756-bc4a-ae751aaf4700",
+      "name": "Répondre : indisponible",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "Uc2TraitementApp",
+          "mode": "list",
+          "cachedResultName": "UC2 – Traitement d'un appel"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "id": "84a6efa5-9e80-5244-8265-b65b093c1879",
+      "name": "Traitement de l'appel",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { statut: 'ok', scenario: $('Appel de démo').first().json.scenario, ...$json } }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "b6176105-f378-56fc-b1a7-e404bb6f18f2",
+      "name": "Répondre : résultat",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook de test": {
+      "main": [
+        [
+          {
+            "node": "Contrôles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contrôles": {
+      "main": [
+        [
+          {
+            "node": "Recevable ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recevable ?": {
+      "main": [
+        [
+          {
+            "node": "Extraction des variables",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre : refus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction des variables": {
+      "main": [
+        [
+          {
+            "node": "Appel de démo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appel de démo": {
+      "main": [
+        [
+          {
+            "node": "Extraction réussie ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction réussie ?": {
+      "main": [
+        [
+          {
+            "node": "Traitement de l'appel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Répondre : indisponible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traitement de l'appel": {
+      "main": [
+        [
+          {
+            "node": "Répondre : résultat",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "xYjnB9UwVft8tr3a"
+  },
+  "active": false
+}

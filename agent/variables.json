@@ -1,7 +1,7 @@
 {
   "_meta": {
     "description": "Variables extraites par l'agent vocal Aircall en fin d'appel. Référence unique pour la configuration de l'agent (Pre- and postcall > Extraction variables), la normalisation dans n8n et l'évaluation.",
-    "version": "1.1"
+    "version": "1.2"
   },
   "variables": [
     {
@@ -45,7 +45,7 @@
         "moyenne",
         "basse"
       ],
-      "description": "haute, moyenne ou basse. Haute si : véhicule immobilisé ou dangereux, document qui expire dans moins de 7 jours, menace juridique (avocat, plainte, médiateur, DGCCRF, mise en demeure), menace d'avis public, client très mécontent, ou demande explicite de parler à un humain. Basse pour une simple demande d'information sans enjeu immédiat. Sinon moyenne."
+      "description": "haute, moyenne ou basse. Haute si : véhicule immobilisé ou dangereux, document qui expire dans moins de 7 jours, menace juridique (avocat, plainte, médiateur, DGCCRF, mise en demeure), menace d'avis public, client très mécontent, ou demande explicite de parler à un humain. Basse pour une demande d'information, de devis, de financement ou de reprise, sans problème en cours ni échéance proche. Moyenne pour un problème réel ou une attente du client (retard, dossier sans nouvelles), sans critère d'urgence haute."
     },
     {
       "nom": "numero_rappel",
@@ -55,7 +55,7 @@
     {
       "nom": "creneau_rappel",
       "type": "texte",
-      "description": "Créneau de rappel souhaité, en clair (ex. « demain entre 9 h et 12 h »). Vide si aucun créneau n'est donné."
+      "description": "Créneau ou moment de rappel souhaité, en clair, y compris une préférence générale (« demain entre 9 h et 12 h », « dans la journée », « le plus vite possible »). Vide si l'appelant n'exprime aucune préférence."
     }
   ]
 }

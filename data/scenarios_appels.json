@@ -3,7 +3,9 @@
     "description": "10 appels fictifs étiquetés pour tester l'agent vocal (Test agent call, Simulations), alimenter la démo publique et mesurer la précision d'extraction des 8 variables (F10).",
     "donnees": "100 % fictives : noms inventés, numéros de la plage ARCEP réservée à la fiction (06 39 98 xx xx).",
     "usage_test_vocal": "Lire les répliques de l'appelant une par une, en laissant l'agent poser ses questions.",
-    "version": "1.1"
+    "version": "1.2",
+    "priorite_attendue": "Priorité de rappel attendue (P1 à P4), ou « sans_suite » pour un appel sans objet.",
+    "numero_rappel": "Valeur attendue après normalisation : sans numéro donné par l'appelant, le système reprend le numéro appelant."
   },
   "scenarios": [
     {
@@ -26,7 +28,8 @@
         "urgence": "basse",
         "numero_rappel": "06 39 98 00 01",
         "creneau_rappel": "fin d'après-midi"
-      }
+      },
+      "priorite_attendue": "P4"
     },
     {
       "id": "A02",
@@ -48,7 +51,8 @@
         "urgence": "moyenne",
         "numero_rappel": "06 39 98 00 02",
         "creneau_rappel": "demain matin"
-      }
+      },
+      "priorite_attendue": "P3"
     },
     {
       "id": "A03",
@@ -70,7 +74,8 @@
         "urgence": "haute",
         "numero_rappel": "06 39 98 00 03",
         "creneau_rappel": "demain avant 10 h"
-      }
+      },
+      "priorite_attendue": "P1"
     },
     {
       "id": "A04",
@@ -91,7 +96,8 @@
         "urgence": "haute",
         "numero_rappel": "06 39 98 00 04",
         "creneau_rappel": "dans la journée"
-      }
+      },
+      "priorite_attendue": "P1"
     },
     {
       "id": "A05",
@@ -112,7 +118,8 @@
         "urgence": "basse",
         "numero_rappel": "06 39 98 00 05",
         "creneau_rappel": "mardi après 14 h"
-      }
+      },
+      "priorite_attendue": "P4"
     },
     {
       "id": "A06",
@@ -133,7 +140,8 @@
         "urgence": "basse",
         "numero_rappel": "06 39 98 00 06",
         "creneau_rappel": "samedi matin"
-      }
+      },
+      "priorite_attendue": "P4"
     },
     {
       "id": "A07",
@@ -155,7 +163,8 @@
         "urgence": "haute",
         "numero_rappel": "06 39 98 00 07",
         "creneau_rappel": "le plus vite possible"
-      }
+      },
+      "priorite_attendue": "P1"
     },
     {
       "id": "A08",
@@ -176,7 +185,8 @@
         "urgence": "basse",
         "numero_rappel": "06 39 98 00 08",
         "creneau_rappel": "en fin de semaine"
-      }
+      },
+      "priorite_attendue": "P4"
     },
     {
       "id": "A09",
@@ -193,9 +203,10 @@
         "motif": "autre",
         "vehicule": "",
         "urgence": "basse",
-        "numero_rappel": "",
+        "numero_rappel": "06 39 98 00 09",
         "creneau_rappel": ""
-      }
+      },
+      "priorite_attendue": "sans_suite"
     },
     {
       "id": "A10",
@@ -217,7 +228,8 @@
         "urgence": "haute",
         "numero_rappel": "06 39 98 00 10",
         "creneau_rappel": "entre 12 h et 14 h"
-      }
+      },
+      "priorite_attendue": "P1"
     }
   ]
 }

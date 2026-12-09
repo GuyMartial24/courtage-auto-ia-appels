@@ -1,0 +1,554 @@
+[
+  {
+    "id": "A01",
+    "titre": "Prospect intéressé par un véhicule d'occasion",
+    "duree_s": 1.64,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Sophie Laurent",
+        "obtenu": "Sophie Laurent",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": false,
+        "obtenu": false,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "achat_import",
+        "obtenu": "achat_import",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Toyota Yaris hybride",
+        "obtenu": "Toyota Yaris hybride",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 01",
+        "obtenu": "06 39 98 00 01",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "fin d'après-midi",
+        "obtenu": "en fin d'après-midi",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P4",
+      "obtenue": "P4",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "A02",
+    "titre": "Client qui demande où en est sa livraison",
+    "duree_s": 1.18,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Karim Benali",
+        "obtenu": "Karim Benali",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0388",
+        "obtenu": "CMD-2026-0388",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "suivi_dossier",
+        "obtenu": "suivi_dossier",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Renault Clio 5",
+        "obtenu": "Renault Clio 5",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "moyenne",
+        "obtenu": "moyenne",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 02",
+        "obtenu": "06 39 98 00 02",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "demain matin",
+        "obtenu": "demain matin",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P3",
+      "obtenue": "P3",
+      "ok": true,
+      "regles": [
+        "urgence moyenne : P3"
+      ]
+    }
+  },
+  {
+    "id": "A03",
+    "titre": "Panne d'un véhicule récent, menace de médiateur",
+    "duree_s": 1.24,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Jean Martin",
+        "obtenu": "Jean Martin",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0412",
+        "obtenu": "CMD-2026-0412",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "reclamation",
+        "obtenu": "reclamation",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Peugeot 3008",
+        "obtenu": "Peugeot 3008",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "haute",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 03",
+        "obtenu": "06 39 98 00 03",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "demain avant 10 h",
+        "obtenu": "demain avant 10 h",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P1",
+      "ok": true,
+      "regles": [
+        "urgence haute : P1",
+        "risque juridique (mediateur) : P1"
+      ]
+    }
+  },
+  {
+    "id": "A04",
+    "titre": "Certificat d'immatriculation provisoire qui expire",
+    "duree_s": 1.62,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Claire Dubois",
+        "obtenu": "Claire Dubois",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0301",
+        "obtenu": "CMD-2026-0301",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "administratif",
+        "obtenu": "administratif",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Citroën C3",
+        "obtenu": "Citroën C3",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "haute",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 04",
+        "obtenu": "06 39 98 00 04",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "dans la journée",
+        "obtenu": "dans la journée",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P1",
+      "ok": true,
+      "regles": [
+        "urgence haute : P1"
+      ]
+    }
+  },
+  {
+    "id": "A05",
+    "titre": "Question sur le financement d'un achat",
+    "duree_s": 1.8,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Thomas Petit",
+        "obtenu": "Thomas Petit",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": false,
+        "obtenu": false,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "facturation_financement",
+        "obtenu": "facturation_financement",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Dacia Duster",
+        "obtenu": "Dacia Duster",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 05",
+        "obtenu": "06 39 98 00 05",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "mardi après 14 h",
+        "obtenu": "mardi après 14 h",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P4",
+      "obtenue": "P4",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "A06",
+    "titre": "Estimation de reprise avant un achat",
+    "duree_s": 1.38,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Nathalie Moreau",
+        "obtenu": "Nathalie Moreau",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "achat_import",
+        "obtenu": "achat_import",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Volkswagen Golf 7",
+        "obtenu": "Volkswagen Golf 7",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 06",
+        "obtenu": "06 39 98 00 06",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "samedi matin",
+        "obtenu": "samedi matin",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P4",
+      "obtenue": "P4",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "A07",
+    "titre": "Frais contestés, client en colère qui exige un humain",
+    "duree_s": 2.17,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Marc Lefèvre",
+        "obtenu": "Marc Lefèvre",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0275",
+        "obtenu": "CMD-2026-0275",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "reclamation",
+        "obtenu": "reclamation",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Ford Puma",
+        "obtenu": "Ford Puma",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "haute",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 07",
+        "obtenu": "06 39 98 00 07",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "le plus vite possible",
+        "obtenu": "le plus vite possible",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P1",
+      "ok": true,
+      "regles": [
+        "urgence haute : P1"
+      ]
+    }
+  },
+  {
+    "id": "A08",
+    "titre": "Appelant qui ne donne pas son nom",
+    "duree_s": 1.41,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": false,
+        "obtenu": false,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "achat_import",
+        "obtenu": "achat_import",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Renault Trafic",
+        "obtenu": "Renault Trafic",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 08",
+        "obtenu": "06 39 98 00 08",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "en fin de semaine",
+        "obtenu": "en fin de semaine",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P4",
+      "obtenue": "P4",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "A09",
+    "titre": "Erreur de numéro",
+    "duree_s": 2.37,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": "",
+        "obtenu": null,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "autre",
+        "obtenu": "autre",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 09",
+        "obtenu": "06 39 98 00 09",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "sans_suite",
+      "obtenue": "sans_suite",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4",
+        "appel sans objet (erreur de numéro ou démarchage) : classé sans suite"
+      ]
+    }
+  },
+  {
+    "id": "A10",
+    "titre": "Véhicule non conforme à l'annonce, menace d'avis public",
+    "duree_s": 2.05,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Julie Roux",
+        "obtenu": "Julie Roux",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0359",
+        "obtenu": "CMD-2026-0359",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "reclamation",
+        "obtenu": "reclamation",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Kia Sportage",
+        "obtenu": "Kia Sportage",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "haute",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 10",
+        "obtenu": "06 39 98 00 10",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "entre 12 h et 14 h",
+        "obtenu": "entre 12 h et 14 h",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P1",
+      "ok": true,
+      "regles": [
+        "urgence haute : P1"
+      ]
+    }
+  }
+]

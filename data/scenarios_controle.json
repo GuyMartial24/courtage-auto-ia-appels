@@ -1,0 +1,114 @@
+{
+  "_meta": {
+    "description": "Jeu de contrôle : 5 appels fictifs écrits après le réglage des définitions, jamais utilisés pour les ajuster. Ils mesurent la généralisation de l'extraction et des règles de priorité.",
+    "donnees": "100 % fictives : noms inventés, numéros de la plage ARCEP réservée à la fiction (06 39 98 xx xx).",
+    "numero_rappel": "Valeur attendue après normalisation : sans numéro donné par l'appelant, le système reprend le numéro appelant.",
+    "version": "1.0"
+  },
+  "scenarios": [
+    {
+      "id": "B01",
+      "titre": "Freins qui lâchent sur un véhicule importé",
+      "numero_appelant": "06 39 98 00 21",
+      "repliques_appelant": [
+        "Bonjour, Antoine Garnier, vous m'avez importé une BMW Série 3 d'Allemagne, dossier IMP-2026-0087.",
+        "Depuis ce matin la pédale de frein est molle, je n'ose plus rouler avec, c'est dangereux.",
+        "Rappelez-moi sur ce numéro, ce matin si possible."
+      ],
+      "attendu": {
+        "nom_appelant": "Antoine Garnier",
+        "est_client": true,
+        "numero_dossier": "IMP-2026-0087",
+        "motif": "reclamation",
+        "vehicule": "BMW Série 3",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 21",
+        "creneau_rappel": "ce matin"
+      },
+      "priorite_attendue": "P1"
+    },
+    {
+      "id": "B02",
+      "titre": "Prospect qui veut importer un véhicule et faire reprendre le sien",
+      "numero_appelant": "06 39 98 00 22",
+      "repliques_appelant": [
+        "Bonjour, Léa Fontaine, je ne suis pas encore cliente.",
+        "Je voudrais faire importer une Tesla Model 3 d'occasion et vous laisser ma Renault Captur en reprise.",
+        "Au 06 39 98 00 22, jeudi après-midi."
+      ],
+      "attendu": {
+        "nom_appelant": "Léa Fontaine",
+        "est_client": false,
+        "numero_dossier": "",
+        "motif": "achat_import",
+        "vehicule": "Tesla Model 3",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 22",
+        "creneau_rappel": "jeudi après-midi"
+      },
+      "priorite_attendue": "P4"
+    },
+    {
+      "id": "B03",
+      "titre": "Facture avec une erreur de montant",
+      "numero_appelant": "06 39 98 00 23",
+      "repliques_appelant": [
+        "Bonjour, Paul Mercier, client, commande CMD-2026-0444 pour un Peugeot 2008.",
+        "La facture que j'ai reçue indique un montant différent du bon de commande, je voudrais qu'on la corrige.",
+        "Rappelez-moi ce soir après 18 h, sur ce numéro."
+      ],
+      "attendu": {
+        "nom_appelant": "Paul Mercier",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0444",
+        "motif": "facturation_financement",
+        "vehicule": "Peugeot 2008",
+        "urgence": "moyenne",
+        "numero_rappel": "06 39 98 00 23",
+        "creneau_rappel": "ce soir après 18 h"
+      },
+      "priorite_attendue": "P3"
+    },
+    {
+      "id": "B04",
+      "titre": "Import en attente, client qui veut parler à quelqu'un",
+      "numero_appelant": "06 39 98 00 24",
+      "repliques_appelant": [
+        "Bonjour, Samia Haddad, dossier IMP-2026-0091, un Volvo XC40 qui devait arriver de Belgique.",
+        "Je n'ai aucune nouvelle depuis trois semaines.",
+        "Je préfère parler à une vraie personne, merci de me faire rappeler au 06 39 98 00 24, lundi matin."
+      ],
+      "attendu": {
+        "nom_appelant": "Samia Haddad",
+        "est_client": true,
+        "numero_dossier": "IMP-2026-0091",
+        "motif": "suivi_dossier",
+        "vehicule": "Volvo XC40",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 24",
+        "creneau_rappel": "lundi matin"
+      },
+      "priorite_attendue": "P1"
+    },
+    {
+      "id": "B05",
+      "titre": "Démarchage commercial",
+      "numero_appelant": "06 39 98 00 25",
+      "repliques_appelant": [
+        "Bonjour, je vous appelle de la part d'un cabinet de conseil en énergie pour vous proposer une étude gratuite de vos contrats d'électricité.",
+        "Très bien, je rappellerai une autre fois, au revoir."
+      ],
+      "attendu": {
+        "nom_appelant": "",
+        "est_client": "",
+        "numero_dossier": "",
+        "motif": "autre",
+        "vehicule": "",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 25",
+        "creneau_rappel": ""
+      },
+      "priorite_attendue": "sans_suite"
+    }
+  ]
+}

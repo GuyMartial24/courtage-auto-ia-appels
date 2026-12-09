@@ -1,0 +1,168 @@
+{
+  "id": "Uc2RapportHebdoM",
+  "name": "UC2 – Rapport hebdomadaire des motifs",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "7a1cfccd-6678-5af6-9b02-520ce5468fea",
+      "name": "Chaque lundi à 8 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/tasks/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: 'hs_task_type', operator: 'EQ', value: 'CALL' }, { propertyName: 'hs_createdate', operator: 'GTE', value: String(Date.now() - 7 * 24 * 3600 * 1000) }] }], properties: ['hs_task_subject', 'hs_timestamp', 'hs_task_status', 'hs_task_priority'], limit: 100 }) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "efa09188-c220-5156-83bd-c8fdc03e947c",
+      "name": "HubSpot : rappels de la semaine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "NE0LXu6cP7Egfbbf",
+          "name": "HubSpot - courtage"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "notes": "Lecture seule : relance sans risque."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Logique métier du traitement des appels, partagée par les nœuds Code des workflows n8n.\n//\n// Ce fichier ne contient que des fonctions pures (sans $json, $env ni appel réseau) :\n// il est testé hors de n8n (tests/lib_appel.test.mjs), puis inséré en tête des nœuds Code\n// par scripts/assembler_workflows.py.\n\n// ----------------------------------------------------------------- référentiels\n\nconst MOTIFS = {\n  achat_import: 'Achat ou import',\n  suivi_dossier: 'Suivi de dossier',\n  reclamation: 'Réclamation',\n  administratif: 'Administratif',\n  facturation_financement: 'Facturation ou financement',\n  autre: 'Autre',\n};\n\n// Synonymes acceptés pour le motif (texte sans accents, en minuscules). L'ordre compte pour la\n// recherche partielle : les motifs les plus sensibles d'abord (« réclamation sur ma commande »).\nconst SYNONYMES_MOTIF = [\n  ['reclamation', ['reclamation', 'plainte', 'litige', 'insatisfaction']],\n  ['administratif', ['administratif', 'carte grise', 'immatriculation', 'document']],\n  ['facturation_financement', ['facturation_financement', 'facturation', 'facture', 'financement', 'paiement', 'credit']],\n  ['suivi_dossier', ['suivi_dossier', 'suivi_commande', 'suivi', 'livraison', 'commande']],\n  ['achat_import', ['achat_import', 'achat', 'import', 'reprise', 'devis', 'prospect']],\n];\n\nconst SYNONYMES_URGENCE = [\n  ['haute', ['haute', 'elevee', 'urgente', 'urgent', 'critique']],\n  ['moyenne', ['moyenne', 'normale', 'modere', 'moderee']],\n  ['basse', ['basse', 'faible', 'aucune']],\n];\n\n// Priorités : mêmes codes et mêmes correspondances HubSpot que le projet des réclamations,\n// délais de rappel adaptés au téléphone (un appelant attend un rappel rapide).\nconst PRIORITES = {\n  P1: { libelle: 'critique', delai_rappel_h: 2, hubspot: 'HIGH' },\n  P2: { libelle: 'élevée', delai_rappel_h: 4, hubspot: 'HIGH' },\n  P3: { libelle: 'normale', delai_rappel_h: 24, hubspot: 'MEDIUM' },\n  P4: { libelle: 'faible', delai_rappel_h: 48, hubspot: 'LOW' },\n};\n\n// Filet de mots-clés, repris du projet des réclamations : un mot présent rend le risque\n// certain, même si l'extraction l'a manqué. Recherche dans les seules paroles de l'appelant.\nconst MOTS = {\n  juridique: ['avocat', 'mise en demeure', 'dgccrf', 'ufc', 'que choisir', 'mediateur', 'plainte',\n    'tribunal', 'justice', 'huissier', 'poursuites', 'association de consommateurs'],\n  reputation: ['avis google', 'un avis', 'avis negatif', 'trustpilot', 'facebook', 'instagram', 'tiktok',\n    'twitter', 'reseaux sociaux', 'presse', 'journaliste'],\n  commercial: ['rembours', 'annuler la vente', 'annulation de la vente', 'retract', 'geste commercial',\n    'dedommag', 'indemnis', 'echange du vehicule'],\n  securite: ['dangereux', 'danger', 'accident', 'securite'],\n  humain: ['un humain', 'vraie personne', 'pas un robot', 'pas a un robot', 'parler a quelqu',\n    'parler a une personne', 'je veux un conseiller', 'parler a un conseiller'],\n};\n\n// ----------------------------------------------------------------- outils\n\n/** Texte en minuscules, sans accents ni espaces superflus, pour des comparaisons robustes. */\nfunction sansAccents(texte) {\n  return String(texte ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')\n    .replace(/[’']/g, ' ').replace(/\\s+/g, ' ').trim();\n}\n\n/** Échappe un texte avant de l'insérer dans du HTML (pages de démo, e-mails, notes). */\nfunction echapperHtml(valeur) {\n  return String(valeur ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;').replace(/'/g, '&#39;');\n}\n\n/**\n * Ramène une valeur libre à une valeur autorisée, d'après une liste de synonymes :\n * correspondance exacte d'abord, puis recherche partielle dans l'ordre de la liste.\n */\nfunction normaliserListe(valeur, synonymes, parDefaut) {\n  const texte = sansAccents(valeur).replace(/_/g, ' ');\n  if (!texte) return parDefaut;\n  const forme = (mot) => mot.replace(/_/g, ' ');\n  const exact = synonymes.find(([, mots]) => mots.some((mot) => texte === forme(mot)));\n  if (exact) return exact[0];\n  const partiel = synonymes.find(([, mots]) => mots.some((mot) => texte.includes(forme(mot))));\n  return partiel ? partiel[0] : parDefaut;\n}\n\n/** Convertit oui/non/vrai/faux/true/false en booléen ; null si inconnu. */\nfunction normaliserBooleen(valeur) {\n  if (typeof valeur === 'boolean') return valeur;\n  const texte = sansAccents(valeur);\n  if (['true', 'vrai', 'oui', 'yes', '1', 'client'].includes(texte)) return true;\n  if (['false', 'faux', 'non', 'no', '0', 'prospect'].includes(texte)) return false;\n  return null;\n}\n\n/**\n * Normalise un numéro français. Renvoie { national: '06 39 98 00 03', e164: '+33639980003' },\n * ou null si le numéro n'est pas un numéro français à 10 chiffres.\n */\nfunction normaliserTelephone(valeur) {\n  let chiffres = String(valeur ?? '').replace(/[^\\d+]/g, '');\n  if (chiffres.startsWith('+33')) chiffres = '0' + chiffres.slice(3);\n  else if (chiffres.startsWith('0033')) chiffres = '0' + chiffres.slice(4);\n  else if (chiffres.startsWith('33') && chiffres.length === 11) chiffres = '0' + chiffres.slice(2);\n  chiffres = chiffres.replace(/\\D/g, '');\n  if (!/^0[1-9]\\d{8}$/.test(chiffres)) return null;\n  return { national: chiffres.replace(/(\\d{2})(?=\\d)/g, '$1 ').trim(), e164: '+33' + chiffres.slice(1) };\n}\n\n/** Garde les paroles de l'appelant (lignes « Client : », « Customer : », « Appelant : »), ou tout le texte. */\nfunction parolesAppelant(transcription) {\n  const lignes = String(transcription ?? '').split(/\\r?\\n/);\n  const appelant = lignes.filter((l) => /^\\s*(client|customer|appelant|caller)\\s*:/i.test(l));\n  return (appelant.length ? appelant : lignes).join('\\n');\n}\n\n/** Mots-clés de chaque famille présents dans le texte. */\nfunction motsTrouves(texte) {\n  const t = sansAccents(texte);\n  return Object.fromEntries(Object.entries(MOTS).map(([famille, mots]) => [famille, mots.filter((m) => t.includes(m))]));\n}\n\n// ----------------------------------------------------------------- étapes\n\n/**\n * Nettoie les 8 variables extraites (par l'agent Aircall ou par le LLM de la démo) :\n * valeurs autorisées, booléen, téléphone normalisé, repli sur le numéro appelant.\n * Renvoie { variables, controles } ; controles liste les anomalies à signaler au conseiller.\n */\nfunction normaliserVariables(brutes, numeroAppelant) {\n  const b = brutes || {};\n  const texte = (v) => String(v ?? '').trim();\n  const controles = [];\n\n  const appelant = normaliserTelephone(numeroAppelant);\n  let rappel = normaliserTelephone(b.numero_rappel);\n  const rappelSaisi = texte(b.numero_rappel);\n  if (!rappel) {\n    if (rappelSaisi && !/ce numero|meme numero|celui ci|numero appelant/.test(sansAccents(rappelSaisi))) {\n      controles.push(`numéro de rappel invalide (« ${rappelSaisi} ») : numéro appelant utilisé`);\n    }\n    rappel = appelant;\n  }\n  if (!rappel) controles.push('aucun numéro de rappel exploitable');\n\n  const variables = {\n    nom_appelant: texte(b.nom_appelant),\n    est_client: normaliserBooleen(b.est_client),\n    numero_dossier: texte(b.numero_dossier).toUpperCase(),\n    motif: normaliserListe(b.motif, SYNONYMES_MOTIF, 'autre'),\n    vehicule: texte(b.vehicule),\n    urgence: normaliserListe(b.urgence, SYNONYMES_URGENCE, 'moyenne'),\n    numero_rappel: rappel ? rappel.national : '',\n    numero_rappel_e164: rappel ? rappel.e164 : '',\n    creneau_rappel: texte(b.creneau_rappel),\n  };\n  if (!variables.nom_appelant) controles.push('nom de l\\'appelant non communiqué');\n  if (texte(b.motif) && !MOTIFS[sansAccents(b.motif).replace(/ /g, '_')]) {\n    controles.push(`motif « ${texte(b.motif)} » ramené à « ${variables.motif} »`);\n  }\n  return { variables, controles };\n}\n\n/**\n * Calcule la priorité de rappel. Règles (dans l'ordre) :\n *  P1 : urgence haute, risque juridique, question de sécurité ou demande explicite d'un humain\n *       (cohérent avec la définition de l'urgence haute et avec l'annonce de priorité de l'agent) ;\n *  P2 : réclamation, risque de réputation ou risque commercial ;\n *  P3 : urgence moyenne ;  P4 : sinon.\n * Un appel sans objet (erreur de numéro : motif « autre », ni nom, ni dossier, ni véhicule)\n * est classé sans suite : pas de tâche de rappel.\n */\nfunction calculerPriorite(variables, transcription) {\n  const mots = motsTrouves(parolesAppelant(transcription));\n  const risques = {\n    juridique: mots.juridique.length > 0,\n    reputation: mots.reputation.length > 0,\n    commercial: mots.commercial.length > 0,\n    securite: mots.securite.length > 0,\n    demande_humain: mots.humain.length > 0,\n  };\n  const regles = [];\n  const v = variables;\n\n  let code;\n  if (v.urgence === 'haute' || risques.juridique || risques.securite || risques.demande_humain) {\n    code = 'P1';\n    if (v.urgence === 'haute') regles.push('urgence haute : P1');\n    if (risques.juridique) regles.push(`risque juridique (${mots.juridique.join(', ')}) : P1`);\n    if (risques.securite) regles.push(`sécurité (${mots.securite.join(', ')}) : P1`);\n    if (risques.demande_humain) regles.push('demande explicite d\\'un humain : P1');\n  } else if (v.motif === 'reclamation' || risques.reputation || risques.commercial) {\n    code = 'P2';\n    if (v.motif === 'reclamation') regles.push('réclamation : P2');\n    if (risques.reputation) regles.push(`risque de réputation (${mots.reputation.join(', ')}) : P2`);\n    if (risques.commercial) regles.push(`risque commercial (${mots.commercial.join(', ')}) : P2`);\n  } else if (v.urgence === 'moyenne') {\n    code = 'P3';\n    regles.push('urgence moyenne : P3');\n  } else {\n    code = 'P4';\n    regles.push('urgence basse : P4');\n  }\n\n  const sansSuite = v.motif === 'autre' && !v.nom_appelant && !v.numero_dossier && !v.vehicule;\n  if (sansSuite) regles.push('appel sans objet (erreur de numéro ou démarchage) : classé sans suite');\n\n  return { code, ...PRIORITES[code], risques, regles, sans_suite: sansSuite };\n}\n\n/** Date lisible en heure de Paris, par exemple « mer. 9 déc. 2026, 21:30 ». */\nfunction dateParis(date) {\n  return new Date(date).toLocaleString('fr-FR', {\n    timeZone: 'Europe/Paris', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',\n    hour: '2-digit', minute: '2-digit',\n  });\n}\n\n/**\n * Prépare tout ce que le workflow écrit ensuite : contact, tâche de rappel, note de compte rendu,\n * ticket (réclamation uniquement) et texte de l'alerte. Aucun appel réseau ici.\n */\nfunction preparerActions(appel, variables, priorite, controles, options = {}) {\n  // L'échéance part de l'heure de l'appel (et non de l'heure du traitement) : un événement\n  // reçu en retard ne décale pas le délai de rappel promis par la priorité.\n  const maintenant = new Date(options.maintenant ?? appel.recu_le ?? Date.now());\n  const echeance = new Date(maintenant.getTime() + priorite.delai_rappel_h * 3600 * 1000);\n  const v = variables;\n  const motif = MOTIFS[v.motif];\n  const qui = v.nom_appelant || v.numero_rappel || 'Appelant non identifié';\n  const [prenom, ...nom] = v.nom_appelant.split(/\\s+/).filter(Boolean);\n  const oui = (b) => (b === true ? 'oui' : b === false ? 'non' : 'non précisé');\n\n  const lignes = [\n    ['Appelant', v.nom_appelant || 'non communiqué'],\n    ['Client', oui(v.est_client)],\n    ['N° de dossier', v.numero_dossier || 'aucun'],\n    ['Motif', motif],\n    ['Véhicule', v.vehicule || 'non précisé'],\n    ['Urgence', v.urgence],\n    ['Rappeler au', v.numero_rappel || 'aucun numéro'],\n    ['Créneau souhaité', v.creneau_rappel || 'non précisé'],\n  ];\n  const texteLignes = lignes.map(([k, val]) => `${k} : ${val}`).join('\\n');\n  const regles = priorite.regles.map((r) => `- ${r}`).join('\\n');\n  const anomalies = controles.length ? controles.map((c) => `- ${c}`).join('\\n') : '- aucune';\n\n  const sujetTache = `Rappel ${priorite.code} · ${motif} · ${qui}${v.vehicule ? ` (${v.vehicule})` : ''}`.slice(0, 250);\n  const corpsTexte = [\n    `Rappeler avant le ${dateParis(echeance)} (priorité ${priorite.code}, ${priorite.libelle}).`,\n    '',\n    texteLignes,\n    '',\n    'Règles de priorité appliquées :',\n    regles,\n    '',\n    'Contrôles :',\n    anomalies,\n    '',\n    appel.resume ? `Résumé de l'agent : ${appel.resume}` : null,\n    `Appel ${appel.call_id} reçu le ${dateParis(appel.recu_le || maintenant)} (source : ${appel.source}).`,\n  ].filter((l) => l !== null).join('\\n');\n\n  const tache = {\n    properties: {\n      hs_task_subject: sujetTache,\n      hs_task_body: corpsTexte,\n      hs_timestamp: String(echeance.getTime()),\n      hs_task_status: 'NOT_STARTED',\n      hs_task_priority: priorite.hubspot,\n      hs_task_type: 'CALL',\n      ...(options.ownerId ? { hubspot_owner_id: String(options.ownerId) } : {}),\n    },\n  };\n\n  const transcriptionHtml = appel.transcription\n    ? `<p><strong>Transcription</strong></p><pre>${echapperHtml(appel.transcription).slice(0, 6000)}</pre>`\n    : '';\n  const note = {\n    properties: {\n      hs_timestamp: String(maintenant.getTime()),\n      hs_note_body: `<p><strong>Compte rendu d'appel (agent vocal IA)</strong></p>`\n        + `<p>${echapperHtml(corpsTexte).replace(/\\n/g, '<br>')}</p>${transcriptionHtml}`,\n    },\n  };\n\n  const ticket = v.motif === 'reclamation' ? {\n    properties: {\n      subject: `[${priorite.code}] Réclamation téléphonique – ${v.vehicule || qui}`.slice(0, 250),\n      content: `Réclamation reçue par téléphone (agent vocal IA).\\n\\n${corpsTexte}`,\n      hs_pipeline: '0',\n      hs_pipeline_stage: '1',\n      hs_ticket_priority: priorite.hubspot,\n    },\n  } : null;\n\n  const contact = {\n    properties: {\n      ...(prenom ? { firstname: prenom } : {}),\n      ...(nom.length ? { lastname: nom.join(' ') } : {}),\n      ...(v.numero_rappel_e164 ? { phone: v.numero_rappel_e164 } : {}),\n    },\n    // Étape du cycle de vie, fixée seulement à la création (HubSpot refuse de la faire reculer)\n    cycle_de_vie: v.est_client === true ? 'customer' : 'lead',\n  };\n\n  const actions = priorite.sans_suite\n    ? ['appel classé sans suite : aucune écriture dans HubSpot, aucune alerte']\n    : [\n      `contact HubSpot créé ou mis à jour (${v.numero_rappel || 'sans numéro'})`,\n      `tâche de rappel ${priorite.code} à échéance du ${dateParis(echeance)}`,\n      'note de compte rendu rattachée au contact',\n      ...(ticket ? ['ticket de réclamation dans le pipeline existant'] : []),\n      `alerte e-mail au chargé de clientèle${priorite.code === 'P1' ? ' (immédiate, P1)' : ''}`,\n    ];\n\n  return { echeance: echeance.toISOString(), echeance_lisible: dateParis(echeance), contact, tache, note, ticket, actions, lignes };\n}\n\n/**\n * Prépare l'e-mail d'alerte au chargé de clientèle, avec les liens HubSpot quand ils sont connus.\n */\nfunction preparerAlerte(variables, priorite, preparation, controles, liens = {}) {\n  const v = variables;\n  const COULEURS = { P1: '#b42318', P2: '#c4320a', P3: '#175cd3', P4: '#475467' };\n  const qui = v.nom_appelant || v.numero_rappel || 'appelant non identifié';\n  const sujet = `[${priorite.code}] Rappel à faire avant ${preparation.echeance_lisible} : ${qui} – ${MOTIFS[v.motif]}`;\n  const lignes = preparation.lignes.map(([k, val]) => `<tr><td style=\"padding:6px 10px;color:#57534e;width:38%\">${echapperHtml(k)}</td><td style=\"padding:6px 10px\">${echapperHtml(val)}</td></tr>`).join('');\n  const liste = (elements) => `<ul>${elements.map((e) => `<li>${echapperHtml(e)}</li>`).join('')}</ul>`;\n  const lien = (url, texte) => (url ? `<a href=\"${echapperHtml(url)}\">${texte}</a>` : '');\n  const html = `<div style=\"font-family:Segoe UI,Arial,sans-serif;color:#1c1917;max-width:640px\">\n<p style=\"background:${COULEURS[priorite.code]};color:#fff;padding:10px 14px;border-radius:8px;font-weight:600;margin:0 0 12px\">\nPriorité ${priorite.code} (${priorite.libelle}) : rappeler avant le ${echapperHtml(preparation.echeance_lisible)}</p>\n<table style=\"border-collapse:collapse;width:100%\">${lignes}</table>\n<p style=\"margin:14px 0 4px\"><strong>Pourquoi cette priorité</strong></p>${liste(priorite.regles)}\n${controles.length ? `<p style=\"margin:14px 0 4px\"><strong>À vérifier</strong></p>${liste(controles)}` : ''}\n<p>${[lien(liens.contact, 'Ouvrir le contact dans HubSpot'), lien(liens.ticket, 'Ouvrir le ticket')].filter(Boolean).join(' · ')}</p>\n<p style=\"color:#78716c;font-size:12px\">Alerte générée automatiquement après un appel pris par l'agent vocal IA. Données fictives (démonstration).</p>\n</div>`;\n  return { sujet, html };\n}\n\n/**\n * Lit un événement webhook Aircall (agent vocal IA) et le ramène à un appel normalisé.\n * Le format exact de l'événement ai_voice_agent.summary n'est pas publié en détail :\n * plusieurs noms de champs sont acceptés, et les autres événements sont ignorés.\n */\nfunction lireEvenementAircall(corps, entetes, jetonAttendu, maintenant) {\n  const c = corps || {};\n  const h = Object.fromEntries(Object.entries(entetes || {}).map(([k, val]) => [k.toLowerCase(), val]));\n  if (!jetonAttendu) return { statut: 'refus', code_http: 503, message: 'jeton du webhook non configuré sur le serveur' };\n  const jeton = String(c.token ?? h['x-aircall-token'] ?? '');\n  if (jeton !== String(jetonAttendu)) return { statut: 'refus', code_http: 401, message: 'jeton invalide' };\n\n  const evenement = String(c.event ?? c.event_name ?? '');\n  if (evenement && evenement !== 'ai_voice_agent.summary') {\n    return { statut: 'ignore', code_http: 200, message: `événement ${evenement} ignoré` };\n  }\n\n  const d = c.data || {};\n  const candidates = [d.extracted_variables, d.extraction_variables, d.variables, d.intake_answers, d.answers];\n  const source = candidates.find((x) => x && (Array.isArray(x) ? x.length : Object.keys(x).length)) || {};\n  const variables = Array.isArray(source)\n    ? Object.fromEntries(source.map((x) => [x.key ?? x.name ?? x.variable ?? x.question, x.value ?? x.answer ?? '']))\n    : source;\n\n  const callId = d.call_id ?? d.call?.id ?? d.ai_voice_agent_session_id ?? d.id ?? c.id;\n  if (callId === undefined || callId === null || callId === '') {\n    return { statut: 'refus', code_http: 400, message: 'identifiant d\\'appel absent' };\n  }\n\n  let transcription = d.transcript ?? d.transcription ?? '';\n  if (Array.isArray(transcription)) {\n    transcription = transcription.map((t) => `${t.role ?? t.speaker ?? ''} : ${t.text ?? t.content ?? ''}`).join('\\n');\n  }\n  const horodatage = Number(c.timestamp);\n  const recuLe = Number.isFinite(horodatage) && horodatage > 0\n    ? new Date(horodatage > 1e12 ? horodatage : horodatage * 1000)\n    : new Date(maintenant ?? Date.now());\n\n  return {\n    statut: 'ok',\n    code_http: 200,\n    appel: {\n      call_id: String(callId),\n      source: c.source === 'simulateur' ? 'simulateur' : 'aircall',\n      recu_le: recuLe.toISOString(),\n      numero_appelant: String(d.caller_number ?? d.raw_digits ?? d.call?.raw_digits ?? d.from ?? ''),\n      transcription: String(transcription),\n      resume: String(d.summary ?? d.call_summary ?? ''),\n      variables_brutes: variables,\n      dry_run: false,\n    },\n  };\n}\n\n/** Transcription d'un scénario du jeu de test : une ligne « Client : » par réplique de l'appelant. */\nfunction transcriptionScenario(scenario) {\n  return scenario.repliques_appelant.map((r) => `Client : ${r}`).join('\\n');\n}\n\n/**\n * Contrôles des points d'entrée publics (démo, API de test) : scénario ou transcription,\n * longueur maximale. Le quota journalier est géré par l'appelant (données statiques n8n).\n */\nfunction controlerDemande(demande, scenarios, longueurMax = 3000) {\n  const d = demande || {};\n  const transcriptionLibre = String(d.transcription ?? '').trim();\n  const identifiant = String(d.scenario ?? '').trim().slice(0, 3).toUpperCase();\n  const scenario = scenarios.find((s) => s.id === identifiant);\n\n  if (transcriptionLibre) {\n    if (transcriptionLibre.length > longueurMax) {\n      return { statut: 'refus', code_http: 400, message: `La transcription dépasse ${longueurMax} caractères.` };\n    }\n    const numero = normaliserTelephone(d.numero_appelant);\n    return { statut: 'ok', transcription: transcriptionLibre, numero_appelant: numero ? numero.national : '06 39 98 00 99', scenario: null };\n  }\n  if (scenario) {\n    return { statut: 'ok', transcription: transcriptionScenario(scenario), numero_appelant: scenario.numero_appelant, scenario: scenario.id };\n  }\n  return { statut: 'refus', code_http: 400, message: 'Choisissez un scénario ou collez une transcription.' };\n}\n\n// Motifs, priorités et suivi des rappels de la semaine, d'après les tâches « Rappel Px · motif · … »\nconst maintenant = Date.now();\nconst parLibelle = Object.fromEntries(Object.entries(MOTIFS).map(([code, libelle]) => [libelle, code]));\nconst appels = ($json.results || [])\n  .map((t) => ({ t, m: (t.properties.hs_task_subject || '').match(/^Rappel (P[1-4]) · ([^·]+) · /) }))\n  .filter(({ m }) => m)\n  .map(({ t, m }) => {\n    const echeance = /^\\d+$/.test(String(t.properties.hs_timestamp)) ? Number(t.properties.hs_timestamp) : Date.parse(t.properties.hs_timestamp);\n    const fait = t.properties.hs_task_status === 'COMPLETED';\n    return { priorite: m[1], motif: parLibelle[m[2].trim()] || 'autre', fait, en_retard: !fait && echeance < maintenant };\n  });\nconst total = appels.length;\nconst compter = (cle) => appels.reduce((acc, a) => ({ ...acc, [a[cle]]: (acc[a[cle]] || 0) + 1 }), {});\nconst motifs = compter('motif');\nconst priorites = compter('priorite');\nconst pct = (n) => (total ? Math.round((100 * n) / total) : 0);\nconst barre = (n) => `<div style=\"background:#e7e5e4;border-radius:4px;width:220px\"><div style=\"background:#1c1917;height:10px;border-radius:4px;width:${Math.max(2, pct(n) * 2.2)}px\"></div></div>`;\nconst lignesMotifs = Object.entries(MOTIFS).map(([code, libelle]) => `<tr><td style=\"padding:5px 10px\">${libelle}</td>\n<td style=\"padding:5px 10px;text-align:right\">${motifs[code] || 0}</td><td style=\"padding:5px 10px\">${barre(motifs[code] || 0)}</td>\n<td style=\"padding:5px 10px;text-align:right\">${pct(motifs[code] || 0)} %</td></tr>`).join('');\nconst evitables = (motifs.suivi_dossier || 0) + (motifs.administratif || 0);\nconst faits = appels.filter((a) => a.fait).length;\nconst retard = appels.filter((a) => a.en_retard).length;\nconst html = `<div style=\"font-family:Segoe UI,Arial,sans-serif;color:#1c1917;max-width:680px\">\n<h2 style=\"font-size:18px\">Appels pris par l'agent vocal IA : semaine écoulée</h2>\n<p><strong>${total}</strong> appel(s) à rappeler · ${faits} rappel(s) fait(s) · ${retard} en retard ·\nP1 : ${priorites.P1 || 0} · P2 : ${priorites.P2 || 0} · P3 : ${priorites.P3 || 0} · P4 : ${priorites.P4 || 0}</p>\n<table style=\"border-collapse:collapse\">${lignesMotifs}</table>\n<h3 style=\"font-size:15px\">Ce qui pourrait être évité</h3>\n<p>${evitables} appel(s) (${pct(evitables)} %) portaient sur le suivi d'un dossier ou un document administratif.\n${evitables ? 'Une notification automatique à chaque étape du dossier (commande, import, livraison, carte grise) réduirait ces appels à la source.' : ''}</p>\n<p style=\"color:#78716c;font-size:12px\">Rapport automatique, calculé sur les tâches de rappel créées par l'agent dans HubSpot. Données fictives (démonstration).</p></div>`;\nreturn [{ json: { sujet: `Rapport hebdomadaire des appels : ${total} appel(s), ${pct(evitables)} % évitables`, html } }];\n"
+      },
+      "id": "fbf3ce90-e3c8-503c-a1b6-7c4e2f30022c",
+      "name": "Statistiques de la semaine",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "=Service client (démo) <{{ $env.EXPEDITEUR_EMAIL }}>",
+        "toEmail": "={{ $env.CONSEILLER_EMAIL || $env.VALIDATEUR_EMAIL }}",
+        "subject": "={{ $json.sujet }}",
+        "emailFormat": "html",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7f391409-6c8e-5d74-9fb7-1b96817e426e",
+      "name": "Envoyer le rapport",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ],
+      "webhookId": "6f1d5c3b-2120-5b88-a0cd-5749e63a0960",
+      "credentials": {
+        "smtp": {
+          "id": "NrvHM2aOr4BvGGCX",
+          "name": "Gmail SMTP - courtage"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "55208323-36b9-5243-b216-590543ae926f",
+      "name": "Lancer à la main",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    }
+  ],
+  "connections": {
+    "Chaque lundi à 8 h": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : rappels de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HubSpot : rappels de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Statistiques de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Statistiques de la semaine": {
+      "main": [
+        [
+          {
+            "node": "Envoyer le rapport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lancer à la main": {
+      "main": [
+        [
+          {
+            "node": "HubSpot : rappels de la semaine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "xYjnB9UwVft8tr3a"
+  },
+  "active": false
+}

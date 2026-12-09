@@ -1,0 +1,279 @@
+[
+  {
+    "id": "B01",
+    "titre": "Freins qui lâchent sur un véhicule importé",
+    "duree_s": 1.76,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Antoine Garnier",
+        "obtenu": "Antoine Garnier",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "IMP-2026-0087",
+        "obtenu": "IMP-2026-0087",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "reclamation",
+        "obtenu": "reclamation",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "BMW Série 3",
+        "obtenu": "BMW Série 3",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "haute",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 21",
+        "obtenu": "06 39 98 00 21",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "ce matin",
+        "obtenu": "ce matin",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P1",
+      "ok": true,
+      "regles": [
+        "urgence haute : P1",
+        "sécurité (dangereux, danger) : P1"
+      ]
+    }
+  },
+  {
+    "id": "B02",
+    "titre": "Prospect qui veut importer un véhicule et faire reprendre le sien",
+    "duree_s": 1.94,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Léa Fontaine",
+        "obtenu": "Léa Fontaine",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": false,
+        "obtenu": false,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "achat_import",
+        "obtenu": "achat_import",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Tesla Model 3",
+        "obtenu": "Tesla Model 3",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 22",
+        "obtenu": "06 39 98 00 22",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "jeudi après-midi",
+        "obtenu": "jeudi après-midi",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P4",
+      "obtenue": "P4",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "B03",
+    "titre": "Facture avec une erreur de montant",
+    "duree_s": 1.49,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Paul Mercier",
+        "obtenu": "Paul Mercier",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "CMD-2026-0444",
+        "obtenu": "CMD-2026-0444",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "facturation_financement",
+        "obtenu": "facturation_financement",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Peugeot 2008",
+        "obtenu": "Peugeot 2008",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "moyenne",
+        "obtenu": "basse",
+        "ok": false
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 23",
+        "obtenu": "06 39 98 00 23",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "ce soir après 18 h",
+        "obtenu": "ce soir après 18 h",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P3",
+      "obtenue": "P4",
+      "ok": false,
+      "regles": [
+        "urgence basse : P4"
+      ]
+    }
+  },
+  {
+    "id": "B04",
+    "titre": "Import en attente, client qui veut parler à quelqu'un",
+    "duree_s": 1.66,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "Samia Haddad",
+        "obtenu": "Samia Haddad",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": true,
+        "obtenu": true,
+        "ok": true
+      },
+      "numero_dossier": {
+        "attendu": "IMP-2026-0091",
+        "obtenu": "IMP-2026-0091",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "suivi_dossier",
+        "obtenu": "suivi_dossier",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "Volvo XC40",
+        "obtenu": "Volvo XC40",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "haute",
+        "obtenu": "moyenne",
+        "ok": false
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 24",
+        "obtenu": "06 39 98 00 24",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "lundi matin",
+        "obtenu": "lundi matin",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "P1",
+      "obtenue": "P2",
+      "ok": false,
+      "regles": [
+        "demande explicite d'un humain : P2"
+      ]
+    }
+  },
+  {
+    "id": "B05",
+    "titre": "Démarchage commercial",
+    "duree_s": 1.58,
+    "variables": {
+      "nom_appelant": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "est_client": {
+        "attendu": "",
+        "obtenu": false,
+        "ok": false
+      },
+      "numero_dossier": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "motif": {
+        "attendu": "autre",
+        "obtenu": "autre",
+        "ok": true
+      },
+      "vehicule": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      },
+      "urgence": {
+        "attendu": "basse",
+        "obtenu": "basse",
+        "ok": true
+      },
+      "numero_rappel": {
+        "attendu": "06 39 98 00 25",
+        "obtenu": "06 39 98 00 25",
+        "ok": true
+      },
+      "creneau_rappel": {
+        "attendu": "",
+        "obtenu": "",
+        "ok": true
+      }
+    },
+    "priorite": {
+      "attendue": "sans_suite",
+      "obtenue": "sans_suite",
+      "ok": true,
+      "regles": [
+        "urgence basse : P4",
+        "appel sans objet (erreur de numéro ou démarchage) : classé sans suite"
+      ]
+    }
+  }
+]
