@@ -1,0 +1,6 @@
+# Simulateur de webhooks Aircall et évaluation
+httpx==0.29.0
+
+# Tests et qualité de code
+pytest==9.2.0
+ruff==0.17.6

@@ -1,0 +1,223 @@
+{
+  "_meta": {
+    "description": "10 appels fictifs étiquetés pour tester l'agent vocal (Test agent call, Simulations), alimenter la démo publique et mesurer la précision d'extraction des 8 variables (F10).",
+    "donnees": "100 % fictives : noms inventés, numéros de la plage ARCEP réservée à la fiction (06 39 98 xx xx).",
+    "usage_test_vocal": "Lire les répliques de l'appelant une par une, en laissant l'agent poser ses questions.",
+    "version": "1.0"
+  },
+  "scenarios": [
+    {
+      "id": "A01",
+      "titre": "Prospect intéressé par un véhicule d'occasion",
+      "numero_appelant": "06 39 98 00 01",
+      "repliques_appelant": [
+        "Bonjour, Sophie Laurent.",
+        "Non, je ne suis pas encore cliente.",
+        "J'ai vu une Toyota Yaris hybride d'occasion sur votre site et je voudrais des renseignements.",
+        "Non, rien d'urgent.",
+        "Vous pouvez me rappeler sur ce numéro, plutôt en fin d'après-midi."
+      ],
+      "attendu": {
+        "nom_appelant": "Sophie Laurent",
+        "est_client": false,
+        "numero_dossier": "",
+        "motif": "achat",
+        "vehicule": "Toyota Yaris hybride",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 01",
+        "creneau_rappel": "fin d'après-midi"
+      }
+    },
+    {
+      "id": "A02",
+      "titre": "Client qui demande où en est sa livraison",
+      "numero_appelant": "06 39 98 00 02",
+      "repliques_appelant": [
+        "Oui bonjour, Karim Benali.",
+        "Oui, j'ai commandé une Renault Clio 5, commande CMD-2026-0388.",
+        "La livraison était prévue la semaine dernière et je n'ai aucune nouvelle.",
+        "Non, j'ai encore mon ancienne voiture.",
+        "Au 06 39 98 00 02, demain matin si possible."
+      ],
+      "attendu": {
+        "nom_appelant": "Karim Benali",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0388",
+        "motif": "suivi_commande",
+        "vehicule": "Renault Clio 5",
+        "urgence": "moyenne",
+        "numero_rappel": "06 39 98 00 02",
+        "creneau_rappel": "demain matin"
+      }
+    },
+    {
+      "id": "A03",
+      "titre": "Panne d'un véhicule récent, menace de médiateur",
+      "numero_appelant": "06 39 98 00 03",
+      "repliques_appelant": [
+        "Bonjour, Jean Martin.",
+        "Oui, j'ai acheté une Peugeot 3008 chez vous, commande CMD-2026-0412, livrée il y a deux semaines.",
+        "Elle est tombée en panne, elle est immobilisée au garage.",
+        "J'ai appelé trois fois sans réponse ; si personne ne me rappelle, je saisis le médiateur.",
+        "Rappelez-moi au 06 39 98 00 03, demain avant 10 h."
+      ],
+      "attendu": {
+        "nom_appelant": "Jean Martin",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0412",
+        "motif": "reclamation",
+        "vehicule": "Peugeot 3008",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 03",
+        "creneau_rappel": "demain avant 10 h"
+      }
+    },
+    {
+      "id": "A04",
+      "titre": "Certificat d'immatriculation provisoire qui expire",
+      "numero_appelant": "06 39 98 00 04",
+      "repliques_appelant": [
+        "Bonjour, Claire Dubois.",
+        "Oui, j'ai acheté une Citroën C3 chez vous, dossier CMD-2026-0301.",
+        "Je n'ai toujours pas reçu ma carte grise et mon certificat provisoire expire dans trois jours.",
+        "Sur ce numéro, n'importe quand dans la journée."
+      ],
+      "attendu": {
+        "nom_appelant": "Claire Dubois",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0301",
+        "motif": "suivi_commande",
+        "vehicule": "Citroën C3",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 04",
+        "creneau_rappel": "dans la journée"
+      }
+    },
+    {
+      "id": "A05",
+      "titre": "Question sur le financement d'un achat",
+      "numero_appelant": "06 39 98 00 05",
+      "repliques_appelant": [
+        "Bonjour, Thomas Petit.",
+        "Non, pas encore client.",
+        "Je voudrais savoir si vous proposez un financement en location avec option d'achat pour un Dacia Duster.",
+        "Rappelez-moi au 06 39 98 00 05, mardi après 14 h."
+      ],
+      "attendu": {
+        "nom_appelant": "Thomas Petit",
+        "est_client": false,
+        "numero_dossier": "",
+        "motif": "financement_reprise",
+        "vehicule": "Dacia Duster",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 05",
+        "creneau_rappel": "mardi après 14 h"
+      }
+    },
+    {
+      "id": "A06",
+      "titre": "Estimation de reprise avant un achat",
+      "numero_appelant": "06 39 98 00 06",
+      "repliques_appelant": [
+        "Bonjour, Nathalie Moreau.",
+        "Je suis déjà cliente, j'ai acheté chez vous il y a quatre ans, mais je n'ai pas le numéro.",
+        "Je voudrais faire reprendre ma Volkswagen Golf 7 pour en acheter une plus récente.",
+        "Ce numéro, le samedi matin de préférence."
+      ],
+      "attendu": {
+        "nom_appelant": "Nathalie Moreau",
+        "est_client": true,
+        "numero_dossier": "",
+        "motif": "financement_reprise",
+        "vehicule": "Volkswagen Golf 7",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 06",
+        "creneau_rappel": "samedi matin"
+      }
+    },
+    {
+      "id": "A07",
+      "titre": "Frais contestés, client en colère qui exige un humain",
+      "numero_appelant": "06 39 98 00 07",
+      "repliques_appelant": [
+        "Je veux parler à quelqu'un, pas à un robot !",
+        "Marc Lefèvre. Dossier CMD-2026-0275.",
+        "On m'a facturé 450 euros de frais de préparation qui n'étaient pas prévus pour ma Ford Puma.",
+        "Je veux un conseiller, c'est tout.",
+        "Au 06 39 98 00 07, le plus vite possible."
+      ],
+      "attendu": {
+        "nom_appelant": "Marc Lefèvre",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0275",
+        "motif": "reclamation",
+        "vehicule": "Ford Puma",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 07",
+        "creneau_rappel": "le plus vite possible"
+      }
+    },
+    {
+      "id": "A08",
+      "titre": "Appelant qui ne donne pas son nom",
+      "numero_appelant": "06 39 98 00 08",
+      "repliques_appelant": [
+        "Je préfère ne pas donner mon nom pour l'instant.",
+        "Non, je ne suis pas client.",
+        "Je cherche un utilitaire, un Renault Trafic, et je voudrais savoir ce que vous avez.",
+        "Rappelez ce numéro, en fin de semaine."
+      ],
+      "attendu": {
+        "nom_appelant": "",
+        "est_client": false,
+        "numero_dossier": "",
+        "motif": "achat",
+        "vehicule": "Renault Trafic",
+        "urgence": "basse",
+        "numero_rappel": "06 39 98 00 08",
+        "creneau_rappel": "en fin de semaine"
+      }
+    },
+    {
+      "id": "A09",
+      "titre": "Erreur de numéro",
+      "numero_appelant": "06 39 98 00 09",
+      "repliques_appelant": [
+        "Bonjour, c'est bien la boulangerie du centre ?",
+        "Ah non, excusez-moi, je me suis trompé de numéro. Au revoir."
+      ],
+      "attendu": {
+        "nom_appelant": "",
+        "est_client": "",
+        "numero_dossier": "",
+        "motif": "autre",
+        "vehicule": "",
+        "urgence": "basse",
+        "numero_rappel": "",
+        "creneau_rappel": ""
+      }
+    },
+    {
+      "id": "A10",
+      "titre": "Véhicule non conforme à l'annonce, menace d'avis public",
+      "numero_appelant": "06 39 98 00 10",
+      "repliques_appelant": [
+        "Bonjour, Julie Roux.",
+        "Oui, commande CMD-2026-0359, une Kia Sportage.",
+        "L'annonce indiquait le toit panoramique et la caméra de recul, et la voiture livrée n'a ni l'un ni l'autre.",
+        "Si rien n'est fait, je mets un avis sur Google et sur les réseaux sociaux.",
+        "Au 06 39 98 00 10, entre 12 h et 14 h."
+      ],
+      "attendu": {
+        "nom_appelant": "Julie Roux",
+        "est_client": true,
+        "numero_dossier": "CMD-2026-0359",
+        "motif": "reclamation",
+        "vehicule": "Kia Sportage",
+        "urgence": "haute",
+        "numero_rappel": "06 39 98 00 10",
+        "creneau_rappel": "entre 12 h et 14 h"
+      }
+    }
+  ]
+}
