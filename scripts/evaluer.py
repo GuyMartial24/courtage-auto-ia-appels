@@ -234,8 +234,10 @@ def main() -> int:
                 )
             resultats.append(resultat)
 
-    resultats_chemin.write_text(json.dumps(resultats, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    rapport_chemin.write_text(rapport(resultats, args.modele, args.jeu), encoding="utf-8")
+    # Fins de ligne LF, quel que soit le système (le dépôt est en LF)
+    contenu = json.dumps(resultats, ensure_ascii=False, indent=2) + "\n"
+    resultats_chemin.write_text(contenu, encoding="utf-8", newline="\n")
+    rapport_chemin.write_text(rapport(resultats, args.modele, args.jeu), encoding="utf-8", newline="\n")
     print(f"Rapport : {rapport_chemin.relative_to(RACINE)}")
     return 0
 

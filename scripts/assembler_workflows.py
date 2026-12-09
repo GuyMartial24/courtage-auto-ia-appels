@@ -887,7 +887,7 @@ const lignes = taches.map((t) => `<tr><td style="padding:6px 10px;font-weight:60
 const html = `<div style="font-family:Segoe UI,Arial,sans-serif;color:#1c1917;max-width:680px">
 <p><strong>${taches.length} rappel(s) n'ont pas été faits dans le délai prévu.</strong></p>
 <table style="border-collapse:collapse;width:100%">${lignes}</table>
-<p>Les tâches sont dans HubSpot (Tâches, type Appel).${base ? '' : ''}</p>
+<p>Les tâches sont dans HubSpot (Tâches, type Appel).</p>
 <p style="color:#78716c;font-size:12px">Relance automatique, une seule fois par rappel. Données fictives (démonstration).</p></div>`;
 const p1 = taches.filter((t) => t.priorite === 'P1').length;
 return [{ json: { sujet: `Relance : ${taches.length} rappel(s) en retard${p1 ? `, dont ${p1} P1` : ''}`, html } }];
