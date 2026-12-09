@@ -101,12 +101,12 @@ Une transcription complète, avec son analyse, est dans [data/transcriptions/](d
 
 ## Priorité de rappel
 
-Les niveaux P1 à P4 et leur correspondance avec les priorités HubSpot sont ceux du projet des réclamations ; les délais sont adaptés au téléphone. Un filet de mots-clés, repris du même projet, lit les **seules paroles de l'appelant** : un risque détecté s'impose même si l'extraction l'a manqué.
+Les niveaux P1 à P4 et leur correspondance avec les priorités HubSpot sont ceux du projet des réclamations ; les délais sont adaptés au téléphone. Un filet de mots-clés, repris du même projet, lit les **seules paroles de l'appelant** : un risque détecté s'impose même si l'extraction l'a manqué. Chaque mot-clé de P1 correspond à un critère de l'urgence haute donné à l'agent, si bien que les règles et les définitions disent la même chose.
 
 | Priorité | Règle | Rappel sous |
 |---|---|---|
-| **P1** | urgence haute (véhicule immobilisé ou dangereux, document qui expire, client très mécontent), risque juridique (avocat, médiateur, DGCCRF…), question de sécurité ou demande explicite d'un humain | 2 h |
-| **P2** | réclamation, risque de réputation (avis Google, réseaux sociaux…) ou risque commercial (remboursement, annulation…) | 4 h |
+| **P1** | urgence haute (véhicule immobilisé ou dangereux, document qui expire, client très mécontent), risque juridique (avocat, médiateur, DGCCRF…), risque de réputation (avis Google, réseaux sociaux…), question de sécurité ou demande explicite d'un humain | 2 h |
+| **P2** | réclamation ou risque commercial (remboursement, annulation…) | 4 h |
 | **P3** | urgence moyenne (problème réel ou attente, sans critère d'urgence haute) | 24 h |
 | **P4** | demande d'information, de devis, de financement ou de reprise | 48 h |
 | sans suite | erreur de numéro ou démarchage (motif « autre », ni nom, ni dossier, ni véhicule) : aucune écriture | — |
@@ -132,12 +132,12 @@ Extraction des 8 variables et priorité, mesurées par [scripts/evaluer.py](scri
 | Jeu | Rôle | Variables correctes | Priorité correcte |
 |---|---|---|---|
 | Étalonnage, premier passage (A01-A10) | mesure initiale | 75/80 (94 %) | 8/10 |
-| Étalonnage après réglage ([rapport](docs/evaluation.md)) | a servi à préciser deux définitions : score optimiste | 80/80 (100 %) | 10/10 |
+| Étalonnage après réglage ([rapport](docs/evaluation.md)) | a servi à préciser les définitions : score optimiste | 79/80 (99 %) | 10/10 |
 | **Contrôle, jamais vu** (B01-B05, [rapport](docs/evaluation_controle.md)) | **mesure de généralisation** | **37/40 (92 %)** | **3/5** |
 
 Durée de l'extraction et du traitement : 1 à 2,5 s par appel.
 
-Les écarts du jeu de contrôle sont documentés : deux relèvent de définitions ambiguës (une erreur de facture est-elle urgente ? un démarcheur est-il « non client » ?), un troisième a révélé une incohérence de conception (une demande d'humain était classée P2 alors que sa définition en fait une urgence haute) : la règle a été corrigée **après** la mesure, et le rapport de contrôle est conservé tel que mesuré. Ce jeu ayant désormais été vu, une nouvelle mesure demanderait de nouveaux appels.
+Les écarts du jeu de contrôle sont documentés : deux relèvent de définitions ambiguës (une erreur de facture est-elle urgente ? un démarcheur est-il « non client » ?), un troisième a révélé une incohérence de conception (une demande d'humain était classée P2 alors que sa définition en fait une urgence haute) : la règle a été corrigée **après** la mesure, et le rapport de contrôle est conservé tel que mesuré. Ce jeu ayant désormais été vu, une nouvelle mesure demanderait de nouveaux appels. La même cohérence a ensuite été appliquée à la menace d'avis public, passée en P1. D'un passage à l'autre, le score d'étalonnage varie de 78 à 80 sur 80 : l'écart restant (A05, « financement d'un achat » classé en achat) relève d'une frontière réellement floue entre deux motifs.
 
 En production, c'est l'agent Aircall qui extrait les variables pendant l'appel ; le compte d'essai ne permet pas de mesurer son extraction. L'évaluation mesure la même tâche, avec les mêmes définitions, sur un autre modèle.
 

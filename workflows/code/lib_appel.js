@@ -161,9 +161,10 @@ function normaliserVariables(brutes, numeroAppelant) {
 
 /**
  * Calcule la priorité de rappel. Règles (dans l'ordre) :
- *  P1 : urgence haute, risque juridique, question de sécurité ou demande explicite d'un humain
- *       (cohérent avec la définition de l'urgence haute et avec l'annonce de priorité de l'agent) ;
- *  P2 : réclamation, risque de réputation ou risque commercial ;
+ *  P1 : urgence haute, risque juridique, risque de réputation, question de sécurité ou demande
+ *       explicite d'un humain : chaque mot-clé correspond à un critère de l'urgence haute défini
+ *       pour l'agent, la règle rattrape donc une urgence sous-estimée par l'extraction ;
+ *  P2 : réclamation ou risque commercial ;
  *  P3 : urgence moyenne ;  P4 : sinon.
  * Un appel sans objet (erreur de numéro : motif « autre », ni nom, ni dossier, ni véhicule)
  * est classé sans suite : pas de tâche de rappel.
@@ -181,16 +182,16 @@ function calculerPriorite(variables, transcription) {
   const v = variables;
 
   let code;
-  if (v.urgence === 'haute' || risques.juridique || risques.securite || risques.demande_humain) {
+  if (v.urgence === 'haute' || risques.juridique || risques.reputation || risques.securite || risques.demande_humain) {
     code = 'P1';
     if (v.urgence === 'haute') regles.push('urgence haute : P1');
     if (risques.juridique) regles.push(`risque juridique (${mots.juridique.join(', ')}) : P1`);
+    if (risques.reputation) regles.push(`risque de réputation (${mots.reputation.join(', ')}) : P1`);
     if (risques.securite) regles.push(`sécurité (${mots.securite.join(', ')}) : P1`);
     if (risques.demande_humain) regles.push('demande explicite d\'un humain : P1');
-  } else if (v.motif === 'reclamation' || risques.reputation || risques.commercial) {
+  } else if (v.motif === 'reclamation' || risques.commercial) {
     code = 'P2';
     if (v.motif === 'reclamation') regles.push('réclamation : P2');
-    if (risques.reputation) regles.push(`risque de réputation (${mots.reputation.join(', ')}) : P2`);
     if (risques.commercial) regles.push(`risque commercial (${mots.commercial.join(', ')}) : P2`);
   } else if (v.urgence === 'moyenne') {
     code = 'P3';

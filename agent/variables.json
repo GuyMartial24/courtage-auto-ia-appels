@@ -1,7 +1,8 @@
 {
   "_meta": {
     "description": "Variables extraites par l'agent vocal Aircall en fin d'appel. Référence unique pour la configuration de l'agent (Pre- and postcall > Extraction variables), la normalisation dans n8n et l'évaluation.",
-    "version": "1.2"
+    "version": "1.3",
+    "limite": "Aircall limite chaque description à 500 caractères."
   },
   "variables": [
     {
@@ -45,7 +46,7 @@
         "moyenne",
         "basse"
       ],
-      "description": "haute, moyenne ou basse. Haute si : véhicule immobilisé ou dangereux, document qui expire dans moins de 7 jours, menace juridique (avocat, plainte, médiateur, DGCCRF, mise en demeure), menace d'avis public, client très mécontent, ou demande explicite de parler à un humain. Basse pour une demande d'information, de devis, de financement ou de reprise, sans problème en cours ni échéance proche. Moyenne pour un problème réel ou une attente du client (retard, dossier sans nouvelles), sans critère d'urgence haute."
+      "description": "haute, moyenne ou basse. Haute : véhicule immobilisé ou dangereux, document qui expire sous 7 jours, menace juridique (avocat, plainte, médiateur, DGCCRF, mise en demeure), menace d'avis public (Google, réseaux sociaux), client très mécontent, demande de parler à un humain. Basse : demande d'information, de devis, de financement ou de reprise, sans problème en cours. Moyenne : problème réel ou attente (retard, dossier sans nouvelles) sans critère d'urgence haute."
     },
     {
       "nom": "numero_rappel",

@@ -63,7 +63,7 @@ test('une demande d\'humain ou une menace d\'avis rend l\'appel prioritaire', ()
   const variables = lib.normaliserVariables({ motif: 'suivi', urgence: 'moyenne', nom_appelant: 'A' }, '').variables;
   assert.equal(lib.calculerPriorite(variables, 'Client : Je veux parler à quelqu\'un, pas à un robot').code, 'P1');
   assert.equal(lib.calculerPriorite(variables, 'Client : Je préfère parler à une vraie personne').code, 'P1');
-  assert.equal(lib.calculerPriorite(variables, 'Client : Je vais mettre un avis Google').code, 'P2');
+  assert.equal(lib.calculerPriorite(variables, 'Client : Je vais mettre un avis Google').code, 'P1');
   assert.equal(lib.calculerPriorite(variables, 'Client : Mon avocat va vous écrire').code, 'P1');
 });
 

@@ -2,7 +2,7 @@
   {
     "id": "A01",
     "titre": "Prospect intéressé par un véhicule d'occasion",
-    "duree_s": 1.64,
+    "duree_s": 1.93,
     "variables": {
       "nom_appelant": {
         "attendu": "Sophie Laurent",
@@ -57,7 +57,7 @@
   {
     "id": "A02",
     "titre": "Client qui demande où en est sa livraison",
-    "duree_s": 1.18,
+    "duree_s": 1.79,
     "variables": {
       "nom_appelant": {
         "attendu": "Karim Benali",
@@ -112,7 +112,7 @@
   {
     "id": "A03",
     "titre": "Panne d'un véhicule récent, menace de médiateur",
-    "duree_s": 1.24,
+    "duree_s": 2.17,
     "variables": {
       "nom_appelant": {
         "attendu": "Jean Martin",
@@ -168,7 +168,7 @@
   {
     "id": "A04",
     "titre": "Certificat d'immatriculation provisoire qui expire",
-    "duree_s": 1.62,
+    "duree_s": 1.8,
     "variables": {
       "nom_appelant": {
         "attendu": "Claire Dubois",
@@ -223,7 +223,7 @@
   {
     "id": "A05",
     "titre": "Question sur le financement d'un achat",
-    "duree_s": 1.8,
+    "duree_s": 1.59,
     "variables": {
       "nom_appelant": {
         "attendu": "Thomas Petit",
@@ -242,8 +242,8 @@
       },
       "motif": {
         "attendu": "facturation_financement",
-        "obtenu": "facturation_financement",
-        "ok": true
+        "obtenu": "achat_import",
+        "ok": false
       },
       "vehicule": {
         "attendu": "Dacia Duster",
@@ -278,7 +278,7 @@
   {
     "id": "A06",
     "titre": "Estimation de reprise avant un achat",
-    "duree_s": 1.38,
+    "duree_s": 1.75,
     "variables": {
       "nom_appelant": {
         "attendu": "Nathalie Moreau",
@@ -333,7 +333,7 @@
   {
     "id": "A07",
     "titre": "Frais contestés, client en colère qui exige un humain",
-    "duree_s": 2.17,
+    "duree_s": 1.78,
     "variables": {
       "nom_appelant": {
         "attendu": "Marc Lefèvre",
@@ -381,14 +381,15 @@
       "obtenue": "P1",
       "ok": true,
       "regles": [
-        "urgence haute : P1"
+        "urgence haute : P1",
+        "demande explicite d'un humain : P1"
       ]
     }
   },
   {
     "id": "A08",
     "titre": "Appelant qui ne donne pas son nom",
-    "duree_s": 1.41,
+    "duree_s": 1.4,
     "variables": {
       "nom_appelant": {
         "attendu": "",
@@ -443,7 +444,7 @@
   {
     "id": "A09",
     "titre": "Erreur de numéro",
-    "duree_s": 2.37,
+    "duree_s": 1.76,
     "variables": {
       "nom_appelant": {
         "attendu": "",
@@ -499,7 +500,7 @@
   {
     "id": "A10",
     "titre": "Véhicule non conforme à l'annonce, menace d'avis public",
-    "duree_s": 2.05,
+    "duree_s": 1.76,
     "variables": {
       "nom_appelant": {
         "attendu": "Julie Roux",
@@ -547,7 +548,8 @@
       "obtenue": "P1",
       "ok": true,
       "regles": [
-        "urgence haute : P1"
+        "urgence haute : P1",
+        "risque de réputation (un avis, reseaux sociaux) : P1"
       ]
     }
   }

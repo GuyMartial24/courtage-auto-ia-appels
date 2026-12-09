@@ -52,3 +52,12 @@ def test_client_inconnu_compare_a_une_valeur_vide():
     assert evaluer.concorde("est_client", "", None)
     assert not evaluer.concorde("est_client", "", False)
     assert evaluer.concorde("est_client", True, True)
+
+
+def test_descriptions_des_variables_acceptees_par_aircall():
+    """Aircall refuse les descriptions de variables de plus de 500 caractères."""
+    import json
+
+    chemin = Path(__file__).resolve().parent.parent / "agent" / "variables.json"
+    for variable in json.loads(chemin.read_text(encoding="utf-8"))["variables"]:
+        assert len(variable["description"]) <= 500, variable["nom"]
