@@ -171,6 +171,10 @@ L'échéance part de l'heure de l'appel, pas de l'heure du traitement : un évé
 |---|---|
 | ![E-mail d'alerte P1](docs/images/email-alerte.png) | ![E-mail de relance](docs/images/email-relance.png) |
 
+La relance réellement reçue dans Gmail, envoyée par le workflow des rappels en retard :
+
+![Relance reçue dans Gmail : un rappel P3 en retard de 26 min](docs/images/email-relance-gmail.png)
+
 Chaque lundi, le rapport des motifs fait ressortir les appels évitables :
 
 ![Rapport hebdomadaire des motifs d'appel](docs/images/email-rapport.png)
