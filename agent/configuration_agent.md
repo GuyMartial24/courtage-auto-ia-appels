@@ -36,6 +36,9 @@ Il dit d'emblée que l'appelant parle à une IA (transparence exigée par l'AI A
 ### Conversation flow
 
 ```text
+0. Si le contexte appelant contient un contact HubSpot, salue l'appelant par son nom et fais-le
+   confirmer (« Je m'adresse bien à Monsieur Durand ? »). S'il confirme, passe à l'étape 2. S'il
+   ne confirme pas, ou si aucun contact n'est trouvé, commence à l'étape 1.
 1. Demande le nom et le prénom de l'appelant.
 2. Demande s'il est déjà client (véhicule acheté, commandé ou importé chez nous). Si oui, demande
    son numéro de commande ou de dossier, sans insister s'il ne l'a pas.
@@ -88,7 +91,33 @@ Règles :
 
 ### Precall AI actions (facultatif, F3)
 
-Recherche du contact dans HubSpot par le numéro appelant, pour que l'agent salue un client connu par son nom. À activer si l'intégration HubSpot est disponible pendant l'essai : rubrique **AI actions**, puis cocher la case de contexte appelant.
+Recherche du contact dans HubSpot par le numéro appelant, avant que l'agent décroche, pour qu'il salue un client connu par son nom. L'action ne fait que lire : les écritures dans HubSpot (contact, tâche, ticket) restent faites par n8n.
+
+**Installation des intégrations** (Integrations > Apps) :
+
+1. Carte **HubSpot** (catégorie CRM, « HubSpot phone integration with Aircall »), pas « HubSpot Data Sync ». **Install**, puis confirmer le compte Aircall.
+2. **Select numbers** : **Skip for now**. Le compte d'essai n'a pas de numéro, et relier un numéro ferait aussi enregistrer les appels et créer des tickets dans HubSpot par l'intégration, en doublon de n8n.
+3. Portail HubSpot : **Démo réclamations auto**, le même que pour n8n et le projet réclamations.
+4. Autorisations : garder les obligatoires, cliquer sur **Aucun** pour les facultatives (en particulier l'export de tout le CRM), accepter les conditions, puis **Connecter l'application**.
+5. Sur l'écran de confirmation, **Install AI Voice Agent Capabilities** : même portail, puis connexion de l'application « AI Voice & Messaging Agents » (aucune autorisation facultative à cocher). Ne pas cliquer sur **Create a test call log**.
+
+**Action dans l'agent** : **Pre- and postcall** > **Add in AI actions** > **Add AI action** > **HubSpot** > **Get Contact**.
+
+- Cocher **Use for caller context** : l'action s'exécute avant l'appel avec le numéro appelant. Sans contact trouvé, l'appel continue normalement.
+- **Intake information** : rien à modifier.
+- **Information available to use** : limiter à `firstname` et `lastname` si l'interface le permet.
+- **Usage instructions** :
+
+```text
+Utilise cette action uniquement avant l'appel, avec le numéro de l'appelant. Ne l'appelle jamais pendant la conversation.
+Si un contact est trouvé, salue l'appelant par son nom et demande-lui de le confirmer (« Je m'adresse bien à Monsieur Durand ? »). S'il confirme, ne lui redemande pas son nom et passe à la question suivante. S'il ne confirme pas, ou si aucun contact n'est trouvé, demande son nom et son prénom normalement.
+N'utilise que le prénom et le nom du contact. Ne communique jamais d'autre information de la fiche HubSpot (entreprise, adresse, transactions, tickets, statut de dossier) : seul un conseiller peut le faire.
+Enregistre toujours le nom confirmé dans la variable nom_appelant.
+```
+
+L'interdiction d'appeler l'action pendant la conversation est volontaire : la description gérée par Aircall invite l'agent à l'utiliser dès qu'un appelant pose une question sur sa fiche, ce qui contredirait la règle « ne donne jamais de statut de dossier ».
+
+**Test** : créer dans HubSpot un contact fictif avec un téléphone au format international (par exemple `+33639980101`). Le compte d'essai n'ayant pas de numéro, le numéro présenté par **Test agent call** peut ne correspondre à aucun contact : dans ce cas, l'action est configurée mais la reconnaissance du client n'est pas démontrable pendant l'essai.
 
 ### Extraction variables
 
