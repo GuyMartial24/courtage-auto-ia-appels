@@ -16,6 +16,25 @@ Quand aucun conseiller ne décroche dans les 15 secondes, un agent vocal IA (Air
 
 Ce projet complète [courtage-auto-ia-reclamations](https://github.com/GuyMartial24/courtage-auto-ia-reclamations) : **une réclamation reçue par téléphone arrive dans le même pipeline de tickets, avec les mêmes niveaux de priorité, qu'une réclamation reçue par e-mail.** Les deux projets forment un seul système pour le service client.
 
+```mermaid
+flowchart LR
+    subgraph EM[Canal e-mail : courtage-auto-ia-reclamations]
+        direction LR
+        E[E-mail de<br/>réclamation] --> AE[n8n : analyse LLM<br/>priorité P1-P4]
+    end
+    subgraph TEL[Canal téléphone : ce projet]
+        direction LR
+        A[Appel sans réponse<br/>en 15 s] --> AG[Agent vocal IA<br/>Aircall] --> AT[n8n : priorité P1-P4]
+    end
+    AE -- "contact + ticket" --> H
+    AT -- "contact, tâche de rappel, note,<br/>ticket si réclamation" --> H
+    H[(HubSpot<br/>même pipeline de tickets,<br/>mêmes priorités)]
+    H -- e-mail --> V[Réponse rédigée par l'IA,<br/>validée par un conseiller]
+    H -- téléphone --> R[Rappel par un conseiller<br/>alerte, relance, rapport]
+```
+
+Les deux canaux tournent sur la même instance n8n et partagent ses identifiants HubSpot, Groq et Gmail ; chacun garde sa propre analyse, adaptée à son entrée.
+
 Toutes les données sont fictives : noms inventés, numéros de la plage réservée à la fiction par l'ARCEP (06 39 98 xx xx).
 
 ## Problématique
