@@ -29,7 +29,7 @@ flowchart LR
     AE -- "contact + ticket" --> H
     AT -- "contact, tâche de rappel, note,<br/>ticket si réclamation" --> H
     H[(HubSpot<br/>même pipeline de tickets,<br/>mêmes priorités)]
-    H -- e-mail --> V[Réponse rédigée par l'IA,<br/>validée par un conseiller]
+    H -- e-mail --> V[Réponse rédigée par l'IA,<br/>validée par un responsable]
     H -- téléphone --> R[Rappel par un conseiller<br/>alerte, relance, rapport]
 ```
 
