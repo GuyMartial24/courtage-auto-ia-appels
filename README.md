@@ -77,6 +77,35 @@ Un seul chemin de traitement sert aux vrais appels, au simulateur, à la démo e
 | [UC2 – Rappels en retard](workflows/uc2_rappels_en_retard.json) | toutes les heures : relance des rappels non faits après leur échéance, une seule fois par rappel |
 | [UC2 – Rapport hebdomadaire des motifs](workflows/uc2_rapport_hebdomadaire.json) | chaque lundi : motifs, priorités, rappels faits ou en retard, appels évitables |
 
+Le workflow central, **Traitement d'un appel** : priorité calculée, arrêt en test à blanc ou pour un appel sans suite, contact cherché puis créé ou mis à jour, tâche de rappel et note, ticket pour une réclamation, alerte au chargé de clientèle.
+
+![Workflow n8n : traitement d'un appel](docs/images/n8n-traitement-appel.png)
+
+<details>
+<summary>Les autres workflows</summary>
+
+**Réception Aircall** : événement lu et contrôlé (jeton, type), doublon écarté, accusé de réception, puis traitement.
+
+![Workflow n8n : réception Aircall](docs/images/n8n-reception-aircall.png)
+
+**Extraction des variables** : la transcription passe par le LLM (Groq), qui renvoie les 8 variables.
+
+![Workflow n8n : extraction des variables](docs/images/n8n-extraction-variables.png)
+
+**Démo publique** et **API de test** : contrôles et quota, extraction, puis le même traitement que les vrais appels, en test à blanc.
+
+![Workflow n8n : démo publique](docs/images/n8n-demo-publique.png)
+
+![Workflow n8n : API de test](docs/images/n8n-api-de-test.png)
+
+**Rappels en retard** et **rapport hebdomadaire** : lecture des tâches de rappel dans HubSpot, calcul, puis e-mail.
+
+![Workflow n8n : rappels en retard](docs/images/n8n-rappels-en-retard.png)
+
+![Workflow n8n : rapport hebdomadaire](docs/images/n8n-rapport-hebdomadaire.png)
+
+</details>
+
 Les workflows tournent sur la même instance n8n que le projet des réclamations (VPS, éditeur non exposé, seuls les chemins de webhooks et de formulaires sont publics) et réutilisent ses identifiants HubSpot, Groq et Gmail ainsi que son workflow d'alerte en cas d'erreur.
 
 **Le code métier est testé hors de n8n.** La logique (normalisation, priorité, préparation des écritures, lecture des webhooks) est écrite une fois dans [workflows/code/lib_appel.js](workflows/code/lib_appel.js), couverte par 21 tests ([tests/lib_appel.test.mjs](tests/lib_appel.test.mjs)), puis insérée dans les nœuds par [scripts/assembler_workflows.py](scripts/assembler_workflows.py). Les workflows sont générés avec des identifiants stables : un nouvel import met à jour l'existant au lieu de le dupliquer.
@@ -97,7 +126,9 @@ Configuration complète, rubrique par rubrique, dans [agent/configuration_agent.
 
 Faute de numéro, l'agent est testé avec l'outil **Simulations** d'Aircall : une IA joue l'appelant, un évaluateur vérifie 5 critères observables dans la conversation. Chaque échec a été analysé et corrigé, puis la correction validée sur plusieurs simulations ([historique](docs/simulations_aircall.md)) : **4 simulations sur 4 réussies** sur le scénario de réclamation depuis les dernières corrections, et **3 sur 3** sur un scénario qui vérifie l'usage de la base de connaissances (horaires de rappel, documents de reprise) sans jamais donner d'estimation de prix.
 
-![Rapport de simulation Aircall : 5 critères sur 5](docs/images/aircall-simulation-5-sur-5.png)
+![Rapport de simulation Aircall du scénario de réclamation : 5 critères sur 5, historique des exécutions réussies](docs/images/aircall-simulation-a03-historique.png)
+
+![Rapport de simulation Aircall du scénario de base de connaissances : 3 critères sur 3, après deux échecs corrigés](docs/images/aircall-simulation-faq-historique.png)
 
 Une transcription complète, avec son analyse, est dans [data/transcriptions/](data/transcriptions/) : quand le client simulé demande si la réparation sera prise en charge gratuitement, l'agent répond qu'il n'a pas cette information et qu'un conseiller répondra.
 
