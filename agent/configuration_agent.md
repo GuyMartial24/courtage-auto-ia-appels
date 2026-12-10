@@ -93,20 +93,7 @@ Règles :
 
 Recherche du contact dans HubSpot par le numéro appelant, avant que l'agent décroche, pour qu'il salue un client connu par son nom. L'action ne fait que lire : les écritures dans HubSpot (contact, tâche, ticket) restent faites par n8n.
 
-**Installation des intégrations** (Integrations > Apps) :
-
-1. Carte **HubSpot** (catégorie CRM, « HubSpot phone integration with Aircall »), pas « HubSpot Data Sync ». **Install**, puis confirmer le compte Aircall.
-2. **Select numbers** : **Skip for now**. Le compte d'essai n'a pas de numéro, et relier un numéro ferait aussi enregistrer les appels et créer des tickets dans HubSpot par l'intégration, en doublon de n8n.
-3. Portail HubSpot : **Démo réclamations auto**, le même que pour n8n et le projet réclamations.
-4. Autorisations : garder les obligatoires, cliquer sur **Aucun** pour les facultatives (en particulier l'export de tout le CRM), accepter les conditions, puis **Connecter l'application**.
-5. Sur l'écran de confirmation, **Install AI Voice Agent Capabilities** : même portail, puis connexion de l'application « AI Voice & Messaging Agents » (aucune autorisation facultative à cocher). Ne pas cliquer sur **Create a test call log**.
-
-**Action dans l'agent** : **Pre- and postcall** > **Add in AI actions** > **Add AI action** > **HubSpot** > **Get Contact**.
-
-- Cocher **Use for caller context** : l'action s'exécute avant l'appel avec le numéro appelant. Sans contact trouvé, l'appel continue normalement.
-- **Intake information** : rien à modifier.
-- **Information available to use** : limiter à `firstname` et `lastname` si l'interface le permet.
-- **Usage instructions** :
+Action HubSpot **Get Contact**, case **Use for caller context** cochée. **Usage instructions** :
 
 ```text
 Utilise cette action uniquement avant l'appel, avec le numéro de l'appelant. Ne l'appelle jamais pendant la conversation.
