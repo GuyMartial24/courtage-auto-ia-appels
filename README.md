@@ -158,6 +158,8 @@ Chaque lundi, le rapport des motifs fait ressortir les appels évitables :
 
 Dans HubSpot, chaque appel produit un contact (créé ou mis à jour par son numéro, jamais dupliqué), une **tâche de rappel** de type Appel avec son échéance et sa priorité, une **note de compte rendu** avec la transcription et, pour une réclamation, un **ticket** dans le pipeline existant, associé au contact.
 
+![Fiche HubSpot d'un appelant : tâches de rappel et notes créées par n8n, ticket de réclamation P1 associé](docs/images/hubspot-contact.png)
+
 ## Résultats mesurés
 
 Extraction des 8 variables et priorité, mesurées par [scripts/evaluer.py](scripts/evaluer.py) via l'API de test (même modèle et mêmes définitions que la démo) :
