@@ -102,7 +102,7 @@ Enregistre toujours le nom confirmé dans la variable nom_appelant.
 
 L'interdiction d'appeler l'action pendant la conversation est volontaire : la description gérée par Aircall invite l'agent à l'utiliser dès qu'un appelant pose une question sur sa fiche, ce qui contredirait la règle « ne donne jamais de statut de dossier ».
 
-**Test** : créer dans HubSpot un contact fictif avec un téléphone au format international (par exemple `+33639980101`). Le compte d'essai n'ayant pas de numéro, le numéro présenté par **Test agent call** peut ne correspondre à aucun contact : dans ce cas, l'action est configurée mais la reconnaissance du client n'est pas démontrable pendant l'essai.
+**Test** : l'action est configurée mais la reconnaissance du client n'est pas démontrable pendant l'essai. Un contact fictif existe dans HubSpot (Paul Girard, `+33639980099`, hors des numéros des scénarios A01 à A10), mais aucun moyen de test ne transmet de numéro appelant : **Test agent call** passe par le micro du navigateur et **Simulations** ne permet pas d'en saisir un. Seul le parcours sans contact trouvé est vérifiable (l'agent demande le nom et le prénom après l'accueil). Le test complet demande un numéro Aircall relié à l'agent, comme le scénario d'appel (F2).
 
 ### Extraction variables
 
