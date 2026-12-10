@@ -59,6 +59,7 @@ flowchart LR
     V -- "webhook de fin d'appel<br/>8 variables + transcription" --> R[n8n : Réception Aircall<br/>jeton, dédoublonnage]
     R --> T[n8n : Traitement d'un appel<br/>normalisation, priorité P1-P4]
     T --> H[(HubSpot<br/>contact, tâche de rappel,<br/>note, ticket si réclamation)]
+    V -. "avant de décrocher :<br/>contact par numéro (lecture)" .-> H
     T --> M[E-mail au chargé<br/>de clientèle]
     H --> L[n8n : relance horaire<br/>des rappels en retard]
     H --> W[n8n : rapport hebdomadaire<br/>des motifs]
@@ -86,6 +87,7 @@ Configuration complète, rubrique par rubrique, dans [agent/configuration_agent.
 
 - **Transparence** : l'agent annonce d'emblée qu'il est un assistant virtuel et que la demande est enregistrée pour être traitée (AI Act, RGPD).
 - **Prudence** : ni prix, ni délai, ni statut de dossier, ni engagement commercial ; aucun avis juridique ou technique ; le créneau de rappel est présenté comme un souhait de l'appelant, jamais comme une promesse.
+- **Client reconnu** : avant de décrocher, l'agent cherche le numéro appelant dans HubSpot (action Aircall Get Contact) ; si un contact est trouvé, il fait confirmer son nom au lieu de le demander. L'action ne fait que lire, et l'agent n'utilise que le prénom et le nom : il ne communique rien d'autre de la fiche. Les écritures dans HubSpot restent faites par n8n.
 - **Priorité annoncée** : en cas d'urgence haute ou de demande d'humain, l'agent dit que la demande est prioritaire.
 - **Sécurité** : il refuse les coordonnées bancaires et les informations de santé.
 
@@ -157,7 +159,7 @@ En production, c'est l'agent Aircall qui extrait les variables pendant l'appel ;
 ## RGPD et AI Act
 
 - **Information** : l'appelant apprend dès l'accueil qu'il parle à un assistant virtuel et que sa demande est enregistrée pour être traitée.
-- **Minimisation** : seules les informations utiles au rappel sont collectées ; l'agent refuse coordonnées bancaires et données de santé.
+- **Minimisation** : seules les informations utiles au rappel sont collectées ; l'agent refuse coordonnées bancaires et données de santé. Pour reconnaître un client, il n'utilise de la fiche HubSpot que le prénom et le nom, et l'intégration a été installée sans aucune autorisation facultative (notamment sans l'export du CRM).
 - **Conservation** : en production, à fixer avec le responsable de traitement. Proposition : historique d'exécution n8n (qui contient les transcriptions) limité à 14 jours, contacts sans suite commerciale supprimés 3 ans après le dernier contact (recommandation de la CNIL pour les prospects).
 - **Contrôle humain** : l'IA qualifie et priorise, un conseiller rappelle et décide ; les règles de priorité sont explicites et auditables (règles appliquées affichées dans la tâche, la note et l'alerte).
 - **Données fictives** uniquement, dans le dépôt comme dans la démo.
@@ -167,7 +169,7 @@ En production, c'est l'agent Aircall qui extrait les variables pendant l'appel ;
 - **Numéro Aircall** : le compte d'essai n'en fournit pas ; le scénario de débordement (15 s de sonnerie puis l'agent) est documenté, prêt à être branché sur un compte avec numéro.
 - **Format exact du webhook** : Aircall documente les événements `ai_voice_agent.*` sans en publier le contenu détaillé ; la lecture est tolérante, et le premier appel réel permettra de figer le format (le simulateur produit l'enveloppe supposée).
 - **Assignation des tâches** : prévue (`HUBSPOT_OWNER_ID`), mais la clé HubSpot de démonstration n'a pas le droit de lire la liste des utilisateurs ; les tâches sont aujourd'hui non assignées.
-- **Reconnaissance du client avant l'appel** : action Aircall de recherche HubSpot par numéro, documentée mais non activée.
+- **Reconnaissance du client avant l'appel** : action configurée (intégration HubSpot installée, contact fictif de test), mais non démontrable pendant l'essai : le test d'appel passe par le micro du navigateur et les simulations ne permettent pas de saisir un numéro appelant. Seul le parcours sans contact trouvé est vérifié ; le test complet viendra avec le numéro Aircall.
 - **Évaluation** : 15 appels écrits à la main ; un échantillon d'appels réels anonymisés serait la vraie mesure.
 
 ## Structure du dépôt
