@@ -16,7 +16,7 @@ Chaque section correspond à une rubrique du menu de l'agent dans Aircall. Les t
 Recueillir la demande des appelants quand aucun conseiller n'est disponible, pour qu'un conseiller les rappelle. Ne jamais la traiter soi-même.
 ```
 
-Le domaine (vente et import de véhicules, reprise, financement, livraison, carte grise) n'y figure pas faute de place : il est donné par les catégories de motif du Conversation flow et par la base de connaissances.
+Le domaine (vente et import de véhicules, reprise, financement, livraison, carte grise) n'y figure pas faute de place : il est donné par la description de l'entreprise (section 4), les catégories de motif du Conversation flow et la base de connaissances.
 
 ---
 
@@ -125,6 +125,15 @@ Les 8 variables et leurs descriptions sont dans [variables.json](variables.json)
 
 Fichier [faq.md](faq.md) : informations générales que l'agent peut donner sans engager l'entreprise (horaires de rappel, documents utiles). Il ne contient volontairement aucun prix ni délai.
 
+**Company information** :
+
+- **Company Name** : `Service client automobile`. Le nom par défaut est celui du compte Aircall (« Personal »), que l'agent pourrait prononcer ; aucun nom d'entreprise n'est utilisé, comme dans le message d'accueil.
+- **Company description** :
+
+```text
+Courtier automobile : vente et import de véhicules neufs et d'occasion, reprise de l'ancien véhicule, financement, livraison et carte grise.
+```
+
 ---
 
 ## 5. Transfer rules
@@ -135,8 +144,10 @@ Aucun transfert vers un conseiller : l'agent n'intervient que lorsque personne n
 
 ## 6. Call settings
 
-- Durée maximale d'appel : 4 minutes (essai limité à 100 minutes d'IA ; un appel normal dure moins de 2 minutes).
-- Silence prolongé : relancer une fois (« Êtes-vous toujours là ? »), puis raccrocher poliment.
+- **Maximum call duration** : 4 minutes (essai limité à 100 minutes d'IA ; un appel normal dure moins de 2 minutes).
+- **Inactivity timeout**, Wait time : 10 secondes, pour laisser à l'appelant le temps de chercher son numéro de dossier ou sa carte grise.
+- **Always confirm key details** : activé. L'agent fait répéter le nom, le numéro de rappel et le numéro de dossier, utilisés ensuite par la tâche de rappel HubSpot.
+- **End call confirmation** : activé. Avant de raccrocher, l'agent demande si l'appelant a une autre question ; il y répond avec la base de connaissances ou la laisse au conseiller.
 
 ---
 
